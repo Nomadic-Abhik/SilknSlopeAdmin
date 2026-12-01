@@ -11,11 +11,13 @@
   <div class="purchase-order-workspace">
     <procurement-create-purchase-order
       [supplierList]="supplierList"
+      [supplierLoadError]="supplierLoadError"
       [productMasterList]="productMasterList"
       [productCodeMasterList]="productCodeMasterList"
       [productCodeLoadError]="productCodeLoadError"
       [processMasterList]="processMasterList"
       [categoryMasterList]="categoryMasterList"
+      [statusList]="statusList"
       (purchaseOrderCreated)="createPurchaseOrder($event)" />
     <div class="order-overview">
       <procurement-review-purchase-order [orders]="purchaseOrders()" />

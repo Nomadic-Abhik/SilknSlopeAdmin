@@ -20,7 +20,7 @@ describe('CreatePurchaseOrderComponent', () => {
     expect(component.totalProcurementCost).toBe(38);
   });
 
-  it('emits the selected procurement status and resets to Pre-Order', async () => {
+  it('emits the selected procurement status and resets the status field', async () => {
     await TestBed.configureTestingModule({
       imports: [CreatePurchaseOrderComponent]
     }).compileComponents();
@@ -45,6 +45,6 @@ describe('CreatePurchaseOrderComponent', () => {
     component.createPurchaseOrder();
 
     expect(emitted).toHaveBeenCalledWith(jasmine.objectContaining({ status: 'In-Transit' }));
-    expect(component.purchaseOrderForm.controls.status.value).toBe('Pre-Order');
+    expect(component.purchaseOrderForm.controls.status.value).toBe('');
   });
 });

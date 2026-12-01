@@ -15,15 +15,6 @@ export interface CategoryMasterItem {
   name: string;
 }
 
-export type PurchaseOrderStatus =
-  | 'Pre-Order'
-  | 'Ordered'
-  | 'In-Transit'
-  | 'Delivered'
-  | 'Stock Updated'
-  | 'Payment Due'
-  | 'Accounted and Closed';
-
 export interface PurchaseOrderDetails {
   supplier: string;
   process: string;
@@ -34,7 +25,7 @@ export interface PurchaseOrderDetails {
   quantity: number;
   batchNumber: string;
   batchEntryDate: string;
-  status: PurchaseOrderStatus;
+  status: string;
   price: number;
   deliveryMiscCharge: number;
   totalTax: number;

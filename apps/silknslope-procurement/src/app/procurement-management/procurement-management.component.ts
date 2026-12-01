@@ -10,6 +10,7 @@ import {
   PurchaseOrderDetails
 } from './models/purchase-order.model';
 import { ProductMasterService } from './services/product-master.service';
+import { SupplierMasterService } from './services/supplier-master.service';
 
 @Component({
   selector: 'procurement-management',
@@ -23,34 +24,37 @@ import { ProductMasterService } from './services/product-master.service';
   styleUrl: './procurement-management.component.scss'
 })
 export class ProcurementManagementComponent implements OnInit {
-  readonly supplierList = ['SunBlessed', 'Millate', 'Tista Valley'];
-
-  readonly productMasterList: ProductMasterItem[] = [
-    { code: 'FDA-100', name: 'Silk & Slope Gold', categoryCode: 'CAT-001', processCode: 'PROC-001' },
-    { code: 'FDA-7030', name: 'Silk & Slope Silver', categoryCode: 'CAT-001', processCode: 'PROC-002' },
-    { code: 'EGA-100', name: 'Silk & Slope Bronze', categoryCode: 'CAT-001', processCode: 'PROC-003' },
-    { code: 'EGA-70', name: 'Silk & Slope Copper', categoryCode: 'CAT-001', processCode: 'PROC-004' }
-  ];
+  supplierList: string[] = [];
+  supplierLoadError: string | null = null;
+  readonly productMasterList: ProductMasterItem[] = [];
   productCodeMasterList: string[] = [];
   productCodeLoadError: string | null = null;
 
-  readonly processMasterList: ProcessMasterItem[] = [
-    { code: 'PROC-001', name: 'Fridge Dried' },
-    { code: 'PROC-002', name: 'AggloMeration Enhanced' },
-    { code: 'PROC-003', name: 'Agglomeration Normal' },
-    { code: 'PROC-004', name: 'Plantation - A' }
-  ];
+  readonly processMasterList: ProcessMasterItem[] = [];
 
-  readonly categoryMasterList: CategoryMasterItem[] = [
-    { code: 'CAT-001', name: 'Instant Coffee' }
-  ];
+  readonly categoryMasterList: CategoryMasterItem[] = [];
+  readonly statusList: string[] = [];
 
   readonly purchaseOrders = signal<PurchaseOrder[]>([]);
   private orderSequence = 0;
 
-  constructor(private readonly productMasterService: ProductMasterService) {}
+  constructor(
+    private readonly productMasterService: ProductMasterService,
+    private readonly supplierMasterService: SupplierMasterService
+  ) {}
 
   ngOnInit(): void {
+    this.supplierMasterService.getSuppliers().subscribe({
+      next: (suppliers) => {
+        this.supplierList = suppliers;
+        this.supplierLoadError = null;
+      },
+      error: (error: unknown) => {
+        console.error('Unable to load procurement suppliers.', error);
+        this.supplierLoadError = 'Unable to load suppliers. Refresh the page to try again.';
+      }
+    });
+
     this.productMasterService.getAllProductCodesAndNames().subscribe({
       next: (productCodes) => {
         this.productCodeMasterList = productCodes;
