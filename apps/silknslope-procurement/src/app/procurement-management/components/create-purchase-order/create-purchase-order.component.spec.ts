@@ -19,4 +19,32 @@ describe('CreatePurchaseOrderComponent', () => {
 
     expect(component.totalProcurementCost).toBe(38);
   });
+
+  it('emits the selected procurement status and resets to Pre-Order', async () => {
+    await TestBed.configureTestingModule({
+      imports: [CreatePurchaseOrderComponent]
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(CreatePurchaseOrderComponent);
+    const component = fixture.componentInstance;
+    const emitted = jasmine.createSpy('purchaseOrderCreated');
+    component.purchaseOrderCreated.subscribe(emitted);
+    component.purchaseOrderForm.patchValue({
+      supplier: 'SunBlessed',
+      productCode: 'FDA-100',
+      productWeight: 10,
+      quantity: 1,
+      batchNumber: 'B24A001',
+      status: 'In-Transit',
+      price: 10,
+      deliveryMiscCharge: 0,
+      totalTax: 0,
+      miscCharge: 0
+    });
+
+    component.createPurchaseOrder();
+
+    expect(emitted).toHaveBeenCalledWith(jasmine.objectContaining({ status: 'In-Transit' }));
+    expect(component.purchaseOrderForm.controls.status.value).toBe('Pre-Order');
+  });
 });

@@ -52,7 +52,6 @@ export class ProcurementManagementComponent {
       {
         ...details,
         orderNumber: `PO-${Date.now().toString().slice(-8)}-${this.orderSequence}`,
-        status: 'Open',
         createdAt: new Date().toISOString()
       },
       ...orders

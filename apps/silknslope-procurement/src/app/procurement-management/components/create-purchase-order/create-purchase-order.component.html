@@ -71,14 +71,30 @@
       </div>
     </div>
 
-    <label for="batchNumber">Batch number</label>
-    <input id="batchNumber" type="text" formControlName="batchNumber" maxlength="32" placeholder="e.g. B24A001" />
-    @if (purchaseOrderForm.controls.batchNumber.touched && purchaseOrderForm.controls.batchNumber.invalid) {
-      <span class="field-error">Enter a batch number using letters, numbers, or hyphens.</span>
-    }
+    <div class="form-row">
+      <div>
+        <label for="batchNumber">Batch number</label>
+        <input id="batchNumber" type="text" formControlName="batchNumber" maxlength="32" placeholder="e.g. B24A001" />
+        @if (purchaseOrderForm.controls.batchNumber.touched && purchaseOrderForm.controls.batchNumber.invalid) {
+          <span class="field-error">Enter a batch number using letters, numbers, or hyphens.</span>
+        }
+      </div>
+      <div>
+        <label for="batchEntryDate">Batch entry date</label>
+        <input id="batchEntryDate" type="datetime-local" formControlName="batchEntryDate" />
+      </div>
+    </div>
 
-    <label for="batchEntryDate">Batch entry date</label>
-    <input id="batchEntryDate" type="datetime-local" formControlName="batchEntryDate" />
+    <label for="status">Status</label>
+    <select id="status" formControlName="status">
+      <option value="Pre-Order">Pre-Order</option>
+      <option value="Ordered">Ordered</option>
+      <option value="In-Transit">In-Transit</option>
+      <option value="Delivered">Delivered</option>
+      <option value="Stock Updated">Stock Updated</option>
+      <option value="Payment Due">Payment Due</option>
+      <option value="Accounted and Closed">Accounted and Closed</option>
+    </select>
 
     <div class="form-row">
       <div>

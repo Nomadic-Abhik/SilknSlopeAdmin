@@ -4,7 +4,8 @@ import {
   CategoryMasterItem,
   ProcessMasterItem,
   ProductMasterItem,
-  PurchaseOrderDetails
+  PurchaseOrderDetails,
+  PurchaseOrderStatus
 } from '../../models/purchase-order.model';
 
 @Component({
@@ -32,6 +33,7 @@ export class CreatePurchaseOrderComponent {
     quantity: [1, [Validators.required, Validators.min(1)]],
     batchNumber: ['', [Validators.required, Validators.pattern('^[A-Za-z0-9-]+$')]],
     batchEntryDate: [this.getCurrentDateTime(), Validators.required],
+    status: this.formBuilder.nonNullable.control<PurchaseOrderStatus>('Pre-Order', Validators.required),
     price: [0, [Validators.required, Validators.min(0.01)]],
     deliveryMiscCharge: [0, [Validators.required, Validators.min(0)]],
     totalTax: [0, [Validators.required, Validators.min(0)]],
@@ -94,6 +96,7 @@ export class CreatePurchaseOrderComponent {
       quantity: 1,
       batchNumber: '',
       batchEntryDate: this.getCurrentDateTime(),
+      status: 'Pre-Order',
       price: 0,
       deliveryMiscCharge: 0,
       totalTax: 0,

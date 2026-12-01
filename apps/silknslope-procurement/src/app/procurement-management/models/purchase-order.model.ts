@@ -15,6 +15,15 @@ export interface CategoryMasterItem {
   name: string;
 }
 
+export type PurchaseOrderStatus =
+  | 'Pre-Order'
+  | 'Ordered'
+  | 'In-Transit'
+  | 'Delivered'
+  | 'Stock Updated'
+  | 'Payment Due'
+  | 'Accounted and Closed';
+
 export interface PurchaseOrderDetails {
   supplier: string;
   process: string;
@@ -25,6 +34,7 @@ export interface PurchaseOrderDetails {
   quantity: number;
   batchNumber: string;
   batchEntryDate: string;
+  status: PurchaseOrderStatus;
   price: number;
   deliveryMiscCharge: number;
   totalTax: number;
@@ -43,11 +53,11 @@ export interface PurchaseOrder {
   quantity: PurchaseOrderDetails['quantity'];
   batchNumber: PurchaseOrderDetails['batchNumber'];
   batchEntryDate: PurchaseOrderDetails['batchEntryDate'];
+  status: PurchaseOrderDetails['status'];
   price: PurchaseOrderDetails['price'];
   deliveryMiscCharge: PurchaseOrderDetails['deliveryMiscCharge'];
   totalTax: PurchaseOrderDetails['totalTax'];
   miscCharge: PurchaseOrderDetails['miscCharge'];
   totalProcurementCost: PurchaseOrderDetails['totalProcurementCost'];
-  status: 'Open';
   createdAt: string;
 }
