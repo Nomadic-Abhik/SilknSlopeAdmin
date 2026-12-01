@@ -36,29 +36,27 @@
     @if (productCodeLoadError) {
       <span class="field-error" role="alert">{{ productCodeLoadError }}</span>
     }
+    @if (productDetailsLoadError) {
+      <span class="field-error" role="alert">{{ productDetailsLoadError }}</span>
+    }
 
     <label for="process">Process</label>
     <select id="process" formControlName="process" aria-label="Process selected from product master">
       <option value="" disabled>Select process</option>
-      @for (process of processMasterList; track process.code) {
-        <option [value]="process.name">{{ process.name }}</option>
+      @for (process of processOptions; track process.code) {
+        <option [value]="process.code">{{ process.name }}</option>
       }
     </select>
     <label for="productCategory">Category</label>
     <select id="productCategory" formControlName="productCategory" aria-label="Category selected from product master">
       <option value="" disabled>Select category</option>
-      @for (category of categoryMasterList; track category.code) {
-        <option [value]="category.name">{{ category.name }}</option>
+      @for (category of categoryOptions; track category.code) {
+        <option [value]="category.code">{{ category.name }}</option>
       }
     </select>
 
     <label for="productName">Product name</label>
-    <select id="productName" formControlName="productName" aria-label="Product name selected from product master">
-      <option value="" disabled>Select product</option>
-      @for (product of productMasterList; track product.code) {
-        <option [value]="product.name">{{ product.name }}</option>
-      }
-    </select>
+    <input id="productName" type="text" formControlName="productName" readonly />
 
     <div class="form-row">
       <div>

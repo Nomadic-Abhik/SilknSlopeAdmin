@@ -3,9 +3,6 @@ import { CreatePurchaseOrderComponent } from './components/create-purchase-order
 import { ReviewPurchaseOrderComponent } from './components/review-purchase-order/review-purchase-order.component';
 import { ReviewPurchaseOrderHistoryComponent } from './components/review-purchase-order-history/review-purchase-order-history.component';
 import {
-  CategoryMasterItem,
-  ProcessMasterItem,
-  ProductMasterItem,
   PurchaseOrder,
   PurchaseOrderDetails
 } from './models/purchase-order.model';
@@ -26,13 +23,8 @@ import { SupplierMasterService } from './services/supplier-master.service';
 export class ProcurementManagementComponent implements OnInit {
   supplierList: string[] = [];
   supplierLoadError: string | null = null;
-  readonly productMasterList: ProductMasterItem[] = [];
   productCodeMasterList: string[] = [];
   productCodeLoadError: string | null = null;
-
-  readonly processMasterList: ProcessMasterItem[] = [];
-
-  readonly categoryMasterList: CategoryMasterItem[] = [];
   readonly statusList: string[] = [];
 
   readonly purchaseOrders = signal<PurchaseOrder[]>([]);

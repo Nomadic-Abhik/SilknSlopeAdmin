@@ -2,7 +2,10 @@ export interface ProductMasterItem {
   code: string;
   name: string;
   categoryCode: string;
+  categoryName: string;
   processCode: string;
+  processName: string;
+  productWeight: number;
 }
 
 export interface ProcessMasterItem {

@@ -6,6 +6,7 @@ import {
   ProductMasterItem,
   PurchaseOrderDetails
 } from '../../models/purchase-order.model';
+import { ProductMasterService } from '../../services/product-master.service';
 
 @Component({
   selector: 'procurement-create-purchase-order',
@@ -17,12 +18,12 @@ import {
 export class CreatePurchaseOrderComponent {
   @Input() supplierList: string[] = [];
   @Input() supplierLoadError: string | null = null;
-  @Input() productMasterList: ProductMasterItem[] = [];
   @Input() productCodeMasterList: string[] = [];
   @Input() productCodeLoadError: string | null = null;
-  @Input() processMasterList: ProcessMasterItem[] = [];
-  @Input() categoryMasterList: CategoryMasterItem[] = [];
   @Input() statusList: string[] = [];
+  processOptions: ProcessMasterItem[] = [];
+  categoryOptions: CategoryMasterItem[] = [];
+  productDetailsLoadError: string | null = null;
   @Output() readonly purchaseOrderCreated = new EventEmitter<PurchaseOrderDetails>();
 
   readonly purchaseOrderForm = this.formBuilder.nonNullable.group({
@@ -42,7 +43,10 @@ export class CreatePurchaseOrderComponent {
     miscCharge: [0, [Validators.required, Validators.min(0)]]
   });
 
-  constructor(private readonly formBuilder: FormBuilder) {
+  constructor(
+    private readonly formBuilder: FormBuilder,
+    private readonly productMasterService: ProductMasterService
+  ) {
     this.purchaseOrderForm.controls.productName.disable();
     this.purchaseOrderForm.controls.productCategory.disable();
     this.purchaseOrderForm.controls.process.disable();
@@ -57,17 +61,43 @@ export class CreatePurchaseOrderComponent {
   }
 
   selectProductCode(productCode: string): void {
-    const product = this.productMasterList.find((item) => item.code === productCode);
-    if (!product) {
+    this.productDetailsLoadError = null;
+    this.processOptions = [];
+    this.categoryOptions = [];
+    this.purchaseOrderForm.patchValue({
+      process: '',
+      productName: '',
+      productCategory: '',
+      productWeight: 0
+    });
+
+    if (!productCode) {
       return;
     }
 
-    const category = this.categoryMasterList.find((item) => item.code === product.categoryCode);
-    const process = this.processMasterList.find((item) => item.code === product.processCode);
-    this.purchaseOrderForm.patchValue({
-      productName: product.name,
-      productCategory: category?.name ?? '',
-      process: process?.name ?? ''
+    this.productMasterService.getProductByCode(productCode).subscribe({
+      next: (product) => {
+        if (this.purchaseOrderForm.controls.productCode.value !== productCode) {
+          return;
+        }
+
+        this.processOptions = [{ code: product.processCode, name: product.processName }];
+        this.categoryOptions = [{ code: product.categoryCode, name: product.categoryName }];
+        this.purchaseOrderForm.patchValue({
+          process: product.processCode,
+          productName: product.name,
+          productCategory: product.categoryCode,
+          productWeight: product.productWeight
+        });
+      },
+      error: (error: unknown) => {
+        if (this.purchaseOrderForm.controls.productCode.value !== productCode) {
+          return;
+        }
+
+        console.error(`Unable to load product details for "${productCode}".`, error);
+        this.productDetailsLoadError = 'Unable to load the selected product details.';
+      }
     });
   }
 
@@ -104,6 +134,9 @@ export class CreatePurchaseOrderComponent {
       totalTax: 0,
       miscCharge: 0
     });
+    this.processOptions = [];
+    this.categoryOptions = [];
+    this.productDetailsLoadError = null;
   }
 
   private getCurrentDateTime(): string {

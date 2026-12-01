@@ -24,21 +24,63 @@ describe('ProductMasterService', () => {
     httpTestingController.verify();
   });
 
-  it('fetches product codes and maps PascalCase and camelCase responses', () => {
+  it('fetches product codes from the product master response', () => {
     let productCodes: string[] | undefined;
     service.getAllProductCodesAndNames().subscribe((codes) => {
       productCodes = codes;
     });
 
     const request = httpTestingController.expectOne(
-      'http://localhost:5220/api/ProductMaster/procurement/products'
+      'http://localhost:5007/api/ProductMaster/procurement/products'
     );
     expect(request.request.method).toBe('GET');
-    request.flush([
-      { ProductCode: 'FDA-100' },
-      { productCode: 'EGA-70' }
-    ]);
+    request.flush([{ productCode: 'FDA-100' }, { productCode: 'EGA-70' }]);
 
     expect(productCodes).toEqual(['FDA-100', 'EGA-70']);
+  });
+
+  it('accepts a single product code object response', () => {
+    let productCodes: string[] | undefined;
+    service.getAllProductCodesAndNames().subscribe((codes) => {
+      productCodes = codes;
+    });
+
+    const request = httpTestingController.expectOne(
+      'http://localhost:5007/api/ProductMaster/procurement/products'
+    );
+    request.flush({ productCode: 'S&S-50FDA-100' });
+
+    expect(productCodes).toEqual(['S&S-50FDA-100']);
+  });
+
+  it('fetches product details by code and maps related fields', () => {
+    let product: unknown;
+    service.getProductByCode('FDA-100').subscribe((details) => {
+      product = details;
+    });
+
+    const request = httpTestingController.expectOne(
+      'http://localhost:5007/api/ProductMaster/FDA-100'
+    );
+    expect(request.request.method).toBe('GET');
+    request.flush([{
+      processCode: 'S&SP-001',
+      ProcessName: 'Fridge Dried',
+      categoryCode: 'SLP-001',
+      CategoryName: 'Instant Coffee',
+      productCode: 'S&S-50FDA-100',
+      productName: 'A',
+      productWeight: 50
+    }]);
+
+    expect(product).toEqual({
+      code: 'S&S-50FDA-100',
+      name: 'A',
+      productWeight: 50,
+      processCode: 'S&SP-001',
+      processName: 'Fridge Dried',
+      categoryCode: 'SLP-001',
+      categoryName: 'Instant Coffee'
+    });
   });
 });
