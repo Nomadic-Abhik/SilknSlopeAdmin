@@ -30,6 +30,9 @@
     @if (purchaseOrderForm.controls.productCode.touched && purchaseOrderForm.controls.productCode.hasError('required')) {
       <span class="field-error">Choose a product code.</span>
     }
+    @if (productCodeLoadError) {
+      <span class="field-error" role="alert">{{ productCodeLoadError }}</span>
+    }
 
     <label for="process">Process</label>
     <select id="process" formControlName="process" aria-label="Process selected from product master">

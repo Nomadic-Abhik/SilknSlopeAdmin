@@ -19,6 +19,7 @@ export class CreatePurchaseOrderComponent {
   @Input() supplierList: string[] = [];
   @Input() productMasterList: ProductMasterItem[] = [];
   @Input() productCodeMasterList: string[] = [];
+  @Input() productCodeLoadError: string | null = null;
   @Input() processMasterList: ProcessMasterItem[] = [];
   @Input() categoryMasterList: CategoryMasterItem[] = [];
   @Output() readonly purchaseOrderCreated = new EventEmitter<PurchaseOrderDetails>();
