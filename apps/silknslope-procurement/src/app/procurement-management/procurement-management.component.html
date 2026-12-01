@@ -15,6 +15,7 @@
       [productCodeMasterList]="productCodeMasterList"
       [productCodeLoadError]="productCodeLoadError"
       [statusList]="statusList"
+      [statusLoadError]="statusLoadError"
       (purchaseOrderCreated)="createPurchaseOrder($event)" />
     <div class="order-overview">
       <procurement-review-purchase-order [orders]="purchaseOrders()" />

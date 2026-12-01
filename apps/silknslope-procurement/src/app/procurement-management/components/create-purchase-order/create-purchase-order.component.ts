@@ -21,6 +21,7 @@ export class CreatePurchaseOrderComponent {
   @Input() productCodeMasterList: string[] = [];
   @Input() productCodeLoadError: string | null = null;
   @Input() statusList: string[] = [];
+  @Input() statusLoadError: string | null = null;
   processOptions: ProcessMasterItem[] = [];
   categoryOptions: CategoryMasterItem[] = [];
   productDetailsLoadError: string | null = null;

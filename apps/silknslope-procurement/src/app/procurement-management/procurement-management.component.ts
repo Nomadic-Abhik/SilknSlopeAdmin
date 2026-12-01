@@ -25,7 +25,8 @@ export class ProcurementManagementComponent implements OnInit {
   supplierLoadError: string | null = null;
   productCodeMasterList: string[] = [];
   productCodeLoadError: string | null = null;
-  readonly statusList: string[] = [];
+  statusList: string[] = [];
+  statusLoadError: string | null = null;
 
   readonly purchaseOrders = signal<PurchaseOrder[]>([]);
   private orderSequence = 0;
@@ -55,6 +56,17 @@ export class ProcurementManagementComponent implements OnInit {
       error: (error: unknown) => {
         console.error('Unable to load procurement product codes.', error);
         this.productCodeLoadError = 'Unable to load product codes. Refresh the page to try again.';
+      }
+    });
+
+    this.productMasterService.getProcurementStatuses().subscribe({
+      next: (statuses) => {
+        this.statusList = statuses;
+        this.statusLoadError = null;
+      },
+      error: (error: unknown) => {
+        console.error('Unable to load procurement statuses.', error);
+        this.statusLoadError = 'Unable to load order statuses. Refresh the page to try again.';
       }
     });
   }

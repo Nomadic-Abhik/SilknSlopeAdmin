@@ -16,6 +16,10 @@ interface ProductByCodeDto extends ProductCodeDto {
   CategoryName: string;
 }
 
+interface ProcurementStatusDto {
+  status: string;
+}
+
 function getApiBaseUrl(): string {
   switch (isDevMode()) {
     case true:
@@ -48,6 +52,27 @@ export class ProductMasterService {
           }
 
           return productCode.trim();
+        });
+      })
+    );
+  }
+
+  getProcurementStatuses(): Observable<string[]> {
+    return this.http.get<ProcurementStatusDto[] | ProcurementStatusDto>(
+      `${this.productMasterUrl}/procurement-status`
+    ).pipe(
+      map((statuses) => {
+        if (!statuses || typeof statuses !== 'object') {
+          throw new Error('Product master API returned an invalid procurement status list.');
+        }
+
+        const statusList = Array.isArray(statuses) ? statuses : [statuses];
+        return statusList.map((item, index) => {
+          if (typeof item?.status !== 'string' || !item.status.trim()) {
+            throw new Error(`Product master API returned an invalid procurement status at item ${index + 1}.`);
+          }
+
+          return item.status.trim();
         });
       })
     );
