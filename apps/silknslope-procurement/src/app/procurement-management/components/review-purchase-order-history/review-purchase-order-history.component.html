@@ -16,6 +16,7 @@
           <th scope="col">Created</th>
           <th scope="col">Supplier</th>
           <th scope="col">Product</th>
+          <th scope="col">Product HSN</th>
           <th scope="col">Quantity</th>
           <th scope="col">Total procurement cost (INR)</th>
           <th scope="col">Status</th>
@@ -28,13 +29,14 @@
             <td>{{ order.createdAt | date: 'medium' }}</td>
             <td>{{ order.supplier }}</td>
             <td>{{ order.productName }}</td>
+            <td>{{ order.productHsn }}</td>
             <td>{{ order.quantity }}</td>
             <td>{{ order.totalProcurementCost | number: '1.2-2' }}</td>
             <td><span class="status">{{ order.status }}</span></td>
           </tr>
         } @empty {
           <tr>
-            <td class="empty-cell" colspan="7">Created purchase orders will appear here.</td>
+            <td class="empty-cell" colspan="8">Created purchase orders will appear here.</td>
           </tr>
         }
       </tbody>

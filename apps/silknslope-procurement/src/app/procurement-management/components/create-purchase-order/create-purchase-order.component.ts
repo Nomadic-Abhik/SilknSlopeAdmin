@@ -31,6 +31,7 @@ export class CreatePurchaseOrderComponent {
     supplier: ['', [Validators.required, Validators.maxLength(100)]],
     process: ['', Validators.required],
     productName: ['', Validators.required],
+    productHsn: ['', Validators.required],
     productCode: ['', Validators.required],
     productCategory: ['', Validators.required],
     productWeight: [0, [Validators.required, Validators.min(1)]],
@@ -68,6 +69,7 @@ export class CreatePurchaseOrderComponent {
     this.purchaseOrderForm.patchValue({
       process: '',
       productName: '',
+      productHsn: '',
       productCategory: '',
       productWeight: 0
     });
@@ -87,6 +89,7 @@ export class CreatePurchaseOrderComponent {
         this.purchaseOrderForm.patchValue({
           process: product.processCode,
           productName: product.name,
+          productHsn: product.productHsn,
           productCategory: product.categoryCode,
           productWeight: product.productWeight
         });
@@ -123,6 +126,7 @@ export class CreatePurchaseOrderComponent {
       supplier: '',
       process: '',
       productName: '',
+      productHsn: '',
       productCode: '',
       productCategory: '',
       productWeight: 0,

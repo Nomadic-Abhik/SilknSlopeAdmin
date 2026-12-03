@@ -5,6 +5,7 @@ export interface ProductMasterItem {
   categoryName: string;
   processCode: string;
   processName: string;
+  productHsn: string;
   productWeight: number;
 }
 
@@ -23,6 +24,7 @@ export interface PurchaseOrderDetails {
   process: string;
   productCode: string;
   productName: string;
+  productHsn: string;
   productCategory: string;
   productWeight: number;
   quantity: number;
@@ -42,6 +44,7 @@ export interface PurchaseOrder {
   process: PurchaseOrderDetails['process'];
   productCode: PurchaseOrderDetails['productCode'];
   productName: PurchaseOrderDetails['productName'];
+  productHsn: PurchaseOrderDetails['productHsn'];
   productCategory: PurchaseOrderDetails['productCategory'];
   productWeight: PurchaseOrderDetails['productWeight'];
   quantity: PurchaseOrderDetails['quantity'];

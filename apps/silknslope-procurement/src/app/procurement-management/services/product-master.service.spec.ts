@@ -85,12 +85,14 @@ describe('ProductMasterService', () => {
       CategoryName: 'Instant Coffee',
       productCode: 'S&S-50FDA-100',
       productName: 'A',
+      HSNCode: 'HSN-100',
       productWeight: 50
     }]);
 
     expect(product).toEqual({
       code: 'S&S-50FDA-100',
       name: 'A',
+      productHsn: 'HSN-100',
       productWeight: 50,
       processCode: 'S&SP-001',
       processName: 'Fridge Dried',

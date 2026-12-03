@@ -9,6 +9,7 @@ interface ProductCodeDto {
 
 interface ProductByCodeDto extends ProductCodeDto {
   productName: string;
+  HSNCode: string;
   productWeight: number | string;
   processCode: string;
   ProcessName: string;
@@ -103,6 +104,7 @@ export class ProductMasterService {
     return {
       code,
       name: this.getRequiredText('product name', dto.productName),
+      productHsn: this.getRequiredText('product HSN', dto.HSNCode),
       productWeight,
       processCode: this.getRequiredText('process code', dto.processCode),
       processName: this.getRequiredText('process name', dto.ProcessName),

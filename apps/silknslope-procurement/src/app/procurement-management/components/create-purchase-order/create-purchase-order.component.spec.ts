@@ -42,6 +42,7 @@ describe('CreatePurchaseOrderComponent', () => {
     component.purchaseOrderForm.patchValue({
       supplier: 'SunBlessed',
       productCode: 'FDA-100',
+      productHsn: 'HSN-100',
       productWeight: 10,
       quantity: 1,
       batchNumber: 'B24A001',
@@ -62,6 +63,7 @@ describe('CreatePurchaseOrderComponent', () => {
     const product = {
       code: 'FDA-100',
       name: 'Silk & Slope Gold',
+      productHsn: 'HSN-100',
       productWeight: 25,
       processCode: 'PROC-001',
       processName: 'Fridge Dried',
@@ -90,6 +92,7 @@ describe('CreatePurchaseOrderComponent', () => {
       process: 'PROC-001',
       productCategory: 'CAT-001',
       productName: 'Silk & Slope Gold',
+      productHsn: 'HSN-100',
       productWeight: 25
     }));
     expect(component.processOptions).toEqual([{ code: 'PROC-001', name: 'Fridge Dried' }]);

@@ -16,6 +16,7 @@
           <th scope="col">Supplier</th>
           <th scope="col">Product code</th>
           <th scope="col">Product</th>
+          <th scope="col">Product HSN</th>
           <th scope="col">Process</th>
           <th scope="col">Category</th>
           <th scope="col">Weight (g)</th>
@@ -37,6 +38,7 @@
             <td>{{ order.supplier }}</td>
             <td>{{ order.productCode }}</td>
             <td>{{ order.productName }}</td>
+            <td>{{ order.productHsn }}</td>
             <td>{{ order.process }}</td>
             <td>{{ order.productCategory }}</td>
             <td>{{ order.productWeight }}</td>
@@ -52,7 +54,7 @@
           </tr>
         } @empty {
           <tr>
-            <td class="empty-cell" colspan="16">Purchase orders will appear here after they are created.</td>
+            <td class="empty-cell" colspan="17">Purchase orders will appear here after they are created.</td>
           </tr>
         }
       </tbody>

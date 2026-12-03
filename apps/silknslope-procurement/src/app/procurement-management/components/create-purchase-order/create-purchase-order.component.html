@@ -58,10 +58,13 @@
     <label for="productName">Product name</label>
     <input id="productName" type="text" formControlName="productName" readonly />
 
+    <label for="productHsn">Product HSN</label>
+    <input id="productHsn" type="text" formControlName="productHsn" readonly />
+
     <div class="form-row">
       <div>
         <label for="productWeight">Product weight (g)</label>
-        <input id="productWeight" type="number" formControlName="productWeight" min="1" step="1" />
+        <input id="productWeight" type="number" formControlName="productWeight" min="1" step="1" readonly />
         @if (purchaseOrderForm.controls.productWeight.touched && purchaseOrderForm.controls.productWeight.invalid) {
           <span class="field-error">Product weight must be at least 1 g.</span>
         }
