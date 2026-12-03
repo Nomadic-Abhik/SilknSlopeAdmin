@@ -1,11 +1,11 @@
-import { DecimalPipe } from '@angular/common';
+import { DecimalPipe, DatePipe } from '@angular/common';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ProcurementRequest } from '../../models/purchase-order.model';
 
 @Component({
   selector: 'procurement-review-purchase-order',
   standalone: true,
-  imports: [DecimalPipe],
+  imports: [DecimalPipe, DatePipe],
   templateUrl: './review-purchase-order.component.html',
   styleUrl: './review-purchase-order.component.scss'
 })

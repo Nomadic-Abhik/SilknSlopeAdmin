@@ -49,8 +49,8 @@ describe('CreatePurchaseOrderComponent', () => {
       productCategory: 'CAT-001',
       productWeight: 10,
       quantity: 1,
-      batchNumber: 'B24A001',
       status: 'In-Transit',
+      deliveryDate: '2026-12-10',
       price: 10,
       deliveryMiscCharge: 0,
       totalTax: 0,
@@ -139,10 +139,10 @@ describe('CreatePurchaseOrderComponent', () => {
       processName: 'Fridge Dried',
       productWeight: 50,
       productQty: 10,
-      batchNumber: '',
-      batchEntryDate: '',
       invoiceNo: '',
       status: 'Accounted & Closed',
+      orderDate: '2026-12-03',
+      deliveryDate: '2026-12-10',
       price: 342,
       delivery: 100,
       tax: 17,
@@ -156,7 +156,8 @@ describe('CreatePurchaseOrderComponent', () => {
     expect(component.purchaseOrderForm.controls.productWeight.disabled).toBeTrue();
     expect(component.purchaseOrderForm.controls.quantity.enabled).toBeTrue();
     expect(component.purchaseOrderForm.controls.status.enabled).toBeTrue();
-    expect(component.purchaseOrderForm.controls.batchNumber.enabled).toBeTrue();
+    expect(component.purchaseOrderForm.controls.orderDate.disabled).toBeTrue();
+    expect(component.purchaseOrderForm.controls.deliveryDate.disabled).toBeTrue();
 
     component.purchaseOrderForm.controls.status.setValue('Invoiced');
     component.purchaseOrderForm.controls.price.setValue(350);
@@ -171,8 +172,8 @@ describe('CreatePurchaseOrderComponent', () => {
         Delivery: 100,
         Tax: 17,
         Misc: 5,
-        batchNumber: '',
-        batchEntryDate: '',
+        orderDate: '2026-12-03',
+        deliveryDate: '',
         productQty: 10
       }
     });

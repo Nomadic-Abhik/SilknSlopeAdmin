@@ -22,8 +22,6 @@ export interface InventoryRecord {
   productCategory: string;
   productWeight: number;
   quantity: number;
-  batchNumber: string;
-  batchEntryDate: string;
   mrp: number;
   currentDiscount: number;
 }

@@ -53,17 +53,6 @@
       </div>
     </div>
 
-    <div class="field-group">
-      <label for="batchNumber">Batch number</label>
-      <input id="batchNumber" type="text" formControlName="batchNumber" maxlength="32" placeholder="e.g. B24A001">
-      <small class="field-error" *ngIf="inventoryForm.controls.batchNumber.touched && inventoryForm.controls.batchNumber.invalid">Use letters, numbers, or hyphens.</small>
-    </div>
-
-    <div class="field-group">
-      <label for="batchEntryDate">Batch entry date</label>
-      <input id="batchEntryDate" type="datetime-local" formControlName="batchEntryDate">
-    </div>
-
     <div class="field-row">
       <div class="field-group">
         <label for="mrp">MRP <span>(INR)</span></label>

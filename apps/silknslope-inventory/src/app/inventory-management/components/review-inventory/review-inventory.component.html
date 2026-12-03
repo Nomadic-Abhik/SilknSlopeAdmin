@@ -3,7 +3,7 @@
     <span class="step-mark">02</span>
     <div>
       <h2 id="stock-heading">Stock register</h2>
-      <p>{{ inventoryRecords.length }} {{ inventoryRecords.length === 1 ? 'batch' : 'batches' }} recorded</p>
+      <p>{{ inventoryRecords.length }} {{ inventoryRecords.length === 1 ? 'item' : 'items' }} recorded</p>
     </div>
   </div>
 
@@ -11,7 +11,7 @@
     <table class="inventory-table">
       <thead>
         <tr>
-          <th>Process</th><th>Product</th><th>Code</th><th>Category</th><th>Weight (g)</th><th>Quantity</th><th>Batch no.</th><th>Entry date</th>
+          <th>Process</th><th>Product</th><th>Code</th><th>Category</th><th>Weight (g)</th><th>Quantity</th>
           <th class="numeric">MRP</th><th class="numeric">Discount</th><th class="numeric">Order qty</th>
           <th class="numeric">Current stock</th><th><span class="visually-hidden">Actions</span></th>
         </tr>
@@ -24,13 +24,11 @@
           <td>{{ record.productCategory }}</td>
           <td>{{ record.productWeight | number:'1.0-3' }}</td>
           <td>{{ record.quantity }}</td>
-          <td>{{ record.batchNumber }}</td>
-          <td>{{ record.batchEntryDate | date:'dd MMM yyyy, HH:mm' }}</td>
           <td class="numeric">{{ record.mrp | currency:'INR':'symbol':'1.2-2' }}</td>
           <td class="numeric">{{ record.currentDiscount }}%</td>
           <td class="numeric order-value">{{ record.quantity }}</td>
           <td class="numeric stock-value">{{ currentStock(record.productCode) }}</td>
-          <td><button class="remove-button" type="button" (click)="remove.emit(rowIndex)" [attr.aria-label]="'Remove batch ' + record.batchNumber" title="Remove batch">×</button></td>
+          <td><button class="remove-button" type="button" (click)="remove.emit(rowIndex)" [attr.aria-label]="'Remove ' + record.productName" title="Remove item">×</button></td>
         </tr>
       </tbody>
     </table>

@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, isDevMode } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import {
+  PurchaseOrderDetails,
   ProcurementRequest,
   UpdateProcurementOrderPayload
 } from '../models/purchase-order.model';
@@ -30,13 +31,13 @@ export class ProcurementOrderService {
     ).pipe(
       map((statuses) => {
         if (!statuses || typeof statuses !== 'object') {
-          throw new Error('Product master API returned an invalid procurement status list.');
+          throw new Error('Procurement API returned an invalid status list.');
         }
 
         const statusList = Array.isArray(statuses) ? statuses : [statuses];
         return statusList.map((item, index) => {
           if (typeof item?.status !== 'string' || !item.status.trim()) {
-            throw new Error(`Product master API returned an invalid procurement status at item ${index + 1}.`);
+            throw new Error(`Procurement API returned an invalid status at item ${index + 1}.`);
           }
 
           return item.status.trim();
@@ -49,6 +50,30 @@ export class ProcurementOrderService {
     const params = new HttpParams().set('currentState', currentState);
     return this.http.get<unknown>(`${getProcurementMasterUrl()}/procurement-orders`, { params }).pipe(
       map((response) => this.mapOrders(response))
+    );
+  }
+
+  createProcurementOrder(order: PurchaseOrderDetails): Observable<unknown> {
+    return this.http.post<unknown>(
+      `${getProcurementMasterUrl()}/procurement-orders`,
+      {
+        supplierName: order.supplier,
+        productCode: order.productCode,
+        categoryCode: order.productCategory,
+        CategoryName: order.categoryName,
+        processCode: order.process,
+        ProcessName: order.processName,
+        productWeight: order.productWeight,
+        productQty: order.quantity,
+        invoiceNo: order.invoiceNo,
+        status: order.status,
+        orderDate: order.orderDate,
+        deliveryDate: order.deliveryDate,
+        price: order.price,
+        delivery: order.deliveryMiscCharge,
+        tax: order.totalTax,
+        misc: order.miscCharge
+      }
     );
   }
 
@@ -81,10 +106,10 @@ export class ProcurementOrderService {
     const orderId = this.getRequiredText('order ID', typeof idValue === 'string' ? idValue : objectId);
     const productWeight = this.getNumber('product weight', dto['productWeight'], 1);
     const productQty = this.getNumber('product quantity', dto['productQty'], 1);
-    const price = this.getNumber('price', dto['Price']);
-    const delivery = this.getNumber('delivery charge', dto['Delivery']);
-    const tax = this.getNumber('tax', dto['Tax']);
-    const misc = this.getNumber('miscellaneous charge', dto['Misc']);
+    const price = this.getNumber('price', dto['Price'] ?? dto['price']);
+    const delivery = this.getNumber('delivery charge', dto['delivery'] ?? dto['Delivery']);
+    const tax = this.getNumber('tax', dto['tax'] ?? dto['Tax']);
+    const misc = this.getNumber('miscellaneous charge', dto['misc'] ?? dto['Misc']);
 
     return {
       orderId,
@@ -97,10 +122,10 @@ export class ProcurementOrderService {
       processName: this.getRequiredText('process name', dto['ProcessName']),
       productWeight,
       productQty,
-      batchNumber: this.getText('batch number', dto['batchNumber']),
-      batchEntryDate: this.getText('batch entry date', dto['batchEntryDate']),
       invoiceNo: this.getText('invoice number', dto['invoiceNo']),
       status: this.getRequiredText('status', dto['status']),
+      orderDate: this.getText('order date', dto['orderDate']),
+      deliveryDate: this.getText('delivery date', dto['deliveryDate']),
       price,
       delivery,
       tax,

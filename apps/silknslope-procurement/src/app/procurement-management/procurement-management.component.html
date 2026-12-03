@@ -17,6 +17,9 @@
       [statusList]="statusList"
       [statusLoadError]="statusLoadError"
       [requestToEdit]="requestToEdit()"
+      [createError]="purchaseOrderCreateError"
+      [createPending]="purchaseOrderCreatePending"
+      [createSuccessVersion]="purchaseOrderCreateSuccessVersion"
       [updateError]="purchaseOrderUpdateError"
       (purchaseOrderCreated)="createPurchaseOrder($event)"
       (purchaseOrderUpdated)="updatePurchaseOrder($event)" />

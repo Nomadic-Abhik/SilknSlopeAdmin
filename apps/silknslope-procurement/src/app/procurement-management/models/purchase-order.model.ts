@@ -36,9 +36,9 @@ export interface PurchaseOrderDetails {
   invoiceNo: string;
   productWeight: number;
   quantity: number;
-  batchNumber: string;
-  batchEntryDate: string;
   status: string;
+  orderDate: string;
+  deliveryDate: string;
   price: number;
   deliveryMiscCharge: number;
   totalTax: number;
@@ -56,9 +56,9 @@ export interface PurchaseOrder {
   productCategory: PurchaseOrderDetails['productCategory'];
   productWeight: PurchaseOrderDetails['productWeight'];
   quantity: PurchaseOrderDetails['quantity'];
-  batchNumber: PurchaseOrderDetails['batchNumber'];
-  batchEntryDate: PurchaseOrderDetails['batchEntryDate'];
   status: PurchaseOrderDetails['status'];
+  orderDate: PurchaseOrderDetails['orderDate'];
+  deliveryDate: PurchaseOrderDetails['deliveryDate'];
   price: PurchaseOrderDetails['price'];
   deliveryMiscCharge: PurchaseOrderDetails['deliveryMiscCharge'];
   totalTax: PurchaseOrderDetails['totalTax'];
@@ -78,10 +78,10 @@ export interface ProcurementRequest {
   processName: string;
   productWeight: number;
   productQty: number;
-  batchNumber: string;
-  batchEntryDate: string;
   invoiceNo: string;
   status: string;
+  orderDate: string;
+  deliveryDate: string;
   price: number;
   delivery: number;
   tax: number;
@@ -96,7 +96,7 @@ export interface UpdateProcurementOrderPayload {
   Delivery: number;
   Tax: number;
   Misc: number;
-  batchNumber: string;
-  batchEntryDate: string;
+  orderDate: string;
+  deliveryDate: string;
   productQty: number;
 }

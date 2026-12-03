@@ -31,6 +31,9 @@ export class ProcurementManagementComponent implements OnInit {
   statusLoadError: string | null = null;
   activeProcurementRequestsLoadError: string | null = null;
   pastProcurementRequestsLoadError: string | null = null;
+  purchaseOrderCreateError: string | null = null;
+  purchaseOrderCreatePending = false;
+  purchaseOrderCreateSuccessVersion = 0;
   purchaseOrderUpdateError: string | null = null;
 
   private readonly activeApiRequests = signal<ProcurementRequest[]>([]);
@@ -109,31 +112,24 @@ export class ProcurementManagementComponent implements OnInit {
   }
 
   createPurchaseOrder(details: PurchaseOrderDetails): void {
-    this.orderSequence += 1;
-    this.locallyCreatedRequests.update((orders) => [
-      {
-        orderId: `PO-${Date.now().toString().slice(-8)}-${this.orderSequence}`,
-        persisted: false,
-        supplierName: details.supplier,
-        productCode: details.productCode,
-        categoryCode: details.productCategory,
-        categoryName: details.categoryName,
-        processCode: details.process,
-        processName: details.processName,
-        productWeight: details.productWeight,
-        productQty: details.quantity,
-        batchNumber: details.batchNumber,
-        batchEntryDate: details.batchEntryDate,
-        invoiceNo: '',
-        status: details.status,
-        price: details.price,
-        delivery: details.deliveryMiscCharge,
-        tax: details.totalTax,
-        misc: details.miscCharge,
-        totalProcurementCost: details.totalProcurementCost
+    if (this.purchaseOrderCreatePending) {
+      return;
+    }
+
+    this.purchaseOrderCreateError = null;
+    this.purchaseOrderCreatePending = true;
+    this.procurementOrderService.createProcurementOrder(details).subscribe({
+      next: () => {
+        this.purchaseOrderCreatePending = false;
+        this.purchaseOrderCreateSuccessVersion += 1;
+        this.loadProcurementRequests();
       },
-      ...orders
-    ]);
+      error: (error: unknown) => {
+        console.error('Unable to create procurement order.', error);
+        this.purchaseOrderCreatePending = false;
+        this.purchaseOrderCreateError = 'Unable to create the purchase order.';
+      }
+    });
   }
 
   private loadProcurementRequests(): void {

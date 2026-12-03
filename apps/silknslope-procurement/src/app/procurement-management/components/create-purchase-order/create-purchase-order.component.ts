@@ -25,6 +25,9 @@ export class CreatePurchaseOrderComponent implements OnChanges {
   @Input() productCodeLoadError: string | null = null;
   @Input() statusList: string[] = [];
   @Input() statusLoadError: string | null = null;
+  @Input() createError: string | null = null;
+  @Input() createPending = false;
+  @Input() createSuccessVersion = 0;
   @Input() requestToEdit: ProcurementRequest | null = null;
   @Input() updateError: string | null = null;
   processOptions: ProcessMasterItem[] = [];
@@ -48,9 +51,9 @@ export class CreatePurchaseOrderComponent implements OnChanges {
     productCategory: ['', Validators.required],
     productWeight: [0, [Validators.required, Validators.min(1)]],
     quantity: [1, [Validators.required, Validators.min(1)]],
-    batchNumber: ['', [Validators.required, Validators.pattern('^[A-Za-z0-9-]+$')]],
-    batchEntryDate: [this.getCurrentDateTime(), Validators.required],
     status: ['', Validators.required],
+    orderDate: [this.getCurrentDate(), Validators.required],
+    deliveryDate: ['', []],
     price: [0, [Validators.required, Validators.min(0.01)]],
     deliveryMiscCharge: [0, [Validators.required, Validators.min(0)]],
     totalTax: [0, [Validators.required, Validators.min(0)]],
@@ -63,9 +66,24 @@ export class CreatePurchaseOrderComponent implements OnChanges {
     this.purchaseOrderForm.controls.productName.disable();
     this.purchaseOrderForm.controls.productCategory.disable();
     this.purchaseOrderForm.controls.process.disable();
+    this.purchaseOrderForm.controls.orderDate.disable();
+    this.purchaseOrderForm.controls.deliveryDate.disable();
+    this.purchaseOrderForm.controls.status.valueChanges.subscribe((status) => {
+      if (this.isDeliveredStatus(status)) {
+        if (!this.purchaseOrderForm.controls.deliveryDate.value) {
+          this.purchaseOrderForm.controls.deliveryDate.setValue(this.getCurrentDate());
+        }
+      } else {
+        this.purchaseOrderForm.controls.deliveryDate.setValue('');
+      }
+    });
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['createSuccessVersion'] && this.createSuccessVersion > 0) {
+      this.resetForCreate();
+    }
+
     if (!changes['requestToEdit']) {
       return;
     }
@@ -86,12 +104,6 @@ export class CreatePurchaseOrderComponent implements OnChanges {
     this.purchaseOrderForm.controls.productCode.disable();
     this.purchaseOrderForm.controls.productHsn.disable();
     this.purchaseOrderForm.controls.productWeight.disable();
-    this.purchaseOrderForm.controls.batchNumber.setValidators([
-      Validators.pattern('^[A-Za-z0-9-]+$')
-    ]);
-    this.purchaseOrderForm.controls.batchEntryDate.clearValidators();
-    this.purchaseOrderForm.controls.batchNumber.updateValueAndValidity({ emitEvent: false });
-    this.purchaseOrderForm.controls.batchEntryDate.updateValueAndValidity({ emitEvent: false });
     this.purchaseOrderForm.patchValue({
       supplier: request.supplierName,
       process: request.processCode,
@@ -102,14 +114,15 @@ export class CreatePurchaseOrderComponent implements OnChanges {
       productCategory: request.categoryCode,
       productWeight: request.productWeight,
       quantity: request.productQty,
-      batchNumber: request.batchNumber,
-      batchEntryDate: request.batchEntryDate,
       status: request.status,
+      orderDate: request.orderDate,
+      deliveryDate: request.deliveryDate,
       price: request.price,
       deliveryMiscCharge: request.delivery,
       totalTax: request.tax,
       miscCharge: request.misc
     });
+    this.synchronizeDeliveryDate(request.status);
 
     this.productMasterService.getProductByCode(request.productCode).subscribe({
       next: (product) => {
@@ -143,11 +156,6 @@ export class CreatePurchaseOrderComponent implements OnChanges {
     this.purchaseOrderForm.controls.productCode.enable();
     this.purchaseOrderForm.controls.productHsn.enable();
     this.purchaseOrderForm.controls.productWeight.enable();
-    this.purchaseOrderForm.controls.batchNumber.setValidators([
-      Validators.required,
-      Validators.pattern('^[A-Za-z0-9-]+$')
-    ]);
-    this.purchaseOrderForm.controls.batchEntryDate.setValidators(Validators.required);
     this.purchaseOrderForm.reset({
       supplier: '',
       process: '',
@@ -158,14 +166,15 @@ export class CreatePurchaseOrderComponent implements OnChanges {
       productCategory: '',
       productWeight: 0,
       quantity: 1,
-      batchNumber: '',
-      batchEntryDate: this.getCurrentDateTime(),
       status: '',
+      orderDate: this.getCurrentDate(),
+      deliveryDate: '',
       price: 0,
       deliveryMiscCharge: 0,
       totalTax: 0,
       miscCharge: 0
     });
+    this.synchronizeDeliveryDate('');
   }
 
   get totalProcurementCost(): number {
@@ -220,7 +229,7 @@ export class CreatePurchaseOrderComponent implements OnChanges {
   }
 
   createPurchaseOrder(): void {
-    if (this.purchaseOrderForm.invalid) {
+    if (this.createPending || this.purchaseOrderForm.invalid) {
       this.purchaseOrderForm.markAllAsTouched();
       return;
     }
@@ -236,8 +245,8 @@ export class CreatePurchaseOrderComponent implements OnChanges {
           Delivery: Number(value.deliveryMiscCharge),
           Tax: Number(value.totalTax),
           Misc: Number(value.miscCharge),
-          batchNumber: value.batchNumber,
-          batchEntryDate: value.batchEntryDate,
+          orderDate: value.orderDate,
+          deliveryDate: value.deliveryDate,
           productQty: Number(value.quantity)
         }
       });
@@ -265,12 +274,26 @@ export class CreatePurchaseOrderComponent implements OnChanges {
       miscCharge: Number(value.miscCharge),
       totalProcurementCost: this.totalProcurementCost
     });
-    this.resetForCreate();
   }
 
-  private getCurrentDateTime(): string {
+  private getCurrentDate(): string {
     const now = new Date();
     const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
-    return localDate.toISOString().slice(0, 16);
+    return localDate.toISOString().slice(0, 10);
+  }
+
+  private isDeliveredStatus(status: string): boolean {
+    const normalizedStatus = status.trim().toLowerCase();
+    return normalizedStatus === '4' || normalizedStatus === 'delivered';
+  }
+
+  private synchronizeDeliveryDate(status: string): void {
+    if (this.isDeliveredStatus(status)) {
+      if (!this.purchaseOrderForm.controls.deliveryDate.value) {
+        this.purchaseOrderForm.controls.deliveryDate.setValue(this.getCurrentDate());
+      }
+    } else {
+      this.purchaseOrderForm.controls.deliveryDate.setValue('');
+    }
   }
 }

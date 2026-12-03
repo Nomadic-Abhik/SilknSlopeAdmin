@@ -18,8 +18,6 @@
           <th scope="col">Category</th>
           <th scope="col">Weight (g)</th>
           <th scope="col">Quantity</th>
-          <th scope="col">Batch number</th>
-          <th scope="col">Batch entry</th>
           <th scope="col">Invoice number</th>
           <th scope="col">Price (INR)</th>
           <th scope="col">Delivery (INR)</th>
@@ -27,6 +25,8 @@
           <th scope="col">Misc Charge (INR)</th>
           <th scope="col">Total Procurement Cost (INR)</th>
           <th scope="col">Status</th>
+          <th scope="col">Order date</th>
+          <th scope="col">Delivery date</th>
         </tr>
       </thead>
       <tbody>
@@ -38,8 +38,6 @@
             <td>{{ order.categoryName }}</td>
             <td>{{ order.productWeight }}</td>
             <td>{{ order.productQty }}</td>
-            <td>{{ order.batchNumber }}</td>
-            <td>{{ order.batchEntryDate }}</td>
             <td>{{ order.invoiceNo }}</td>
             <td>{{ order.price | number: '1.2-2' }}</td>
             <td>{{ order.delivery | number: '1.2-2' }}</td>
@@ -47,6 +45,8 @@
             <td>{{ order.misc | number: '1.2-2' }}</td>
             <td>{{ order.totalProcurementCost | number: '1.2-2' }}</td>
             <td><span class="status">{{ order.status }}</span></td>
+            <td>{{ order.orderDate | date: 'mediumDate' }}</td>
+            <td>{{ order.deliveryDate | date: 'mediumDate' }}</td>
           </tr>
         } @empty {
           <tr>

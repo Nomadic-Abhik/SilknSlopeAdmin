@@ -31,7 +31,7 @@ describe('ProcurementOrderService', () => {
     });
 
     const request = httpTestingController.expectOne(
-      'http://localhost:5007/api/ProductMaster/procurement-status'
+      'http://localhost:5007/api/ProcurementMaster/procurement-status'
     );
     expect(request.request.method).toBe('GET');
     request.flush({ status: 'Order Placed' });
@@ -70,10 +70,10 @@ describe('ProcurementOrderService', () => {
       processCode: 'S&SP-001',
       productWeight: 50,
       productQty: 10,
-      batchNumber: '',
-      batchEntryDate: '',
       invoiceNo: 'Sublf2345',
       status: 'Accounted & Closed',
+      orderDate: '2026-12-03',
+      deliveryDate: '2026-12-10',
       Price: 342,
       Delivery: 100,
       Tax: 17,
@@ -95,10 +95,10 @@ describe('ProcurementOrderService', () => {
       processName: 'Fridge Dried',
       productWeight: 50,
       productQty: 10,
-      batchNumber: '',
-      batchEntryDate: '',
       invoiceNo: 'Sublf2345',
       status: 'Accounted & Closed',
+      orderDate: '2026-12-03',
+      deliveryDate: '2026-12-10',
       price: 342,
       delivery: 100,
       tax: 17,
@@ -106,6 +106,88 @@ describe('ProcurementOrderService', () => {
       totalProcurementCost: 3542
     }]);
     expect(pastOrders).toEqual([]);
+  });
+
+  it('maps price from a camel-cased API field', () => {
+    let orders: unknown;
+    service.getProcurementOrders('active').subscribe((result) => {
+      orders = result;
+    });
+
+    const request = httpTestingController.expectOne((httpRequest) =>
+      httpRequest.url === 'http://localhost:5007/api/ProcurementMaster/procurement-orders' &&
+      httpRequest.params.get('currentState') === 'active'
+    );
+    request.flush([{
+      _id: '6b0e70db6284cc4e7cb55dc3',
+      supplierName: 'Millatte',
+      productCode: 'S&S-50FDA-100',
+      categoryCode: 'SLP-001',
+      processCode: 'S&SP-001',
+      productWeight: 50,
+      productQty: 10,
+      invoiceNo: '',
+      status: 'In-Transit',
+      orderDate: '2026-12-03',
+      deliveryDate: '',
+      price: '342',
+      Delivery: 100,
+      Tax: 17,
+      Misc: 5,
+      CategoryName: 'Instant Coffee',
+      ProcessName: 'Fridge Dried'
+    }]);
+
+    expect(orders).toEqual([jasmine.objectContaining({ price: 342 })]);
+  });
+
+  it('submits a new purchase order to the procurement orders endpoint', () => {
+    const order = {
+      supplier: 'Millatte',
+      process: 'S&SP-001',
+      processName: 'Fridge Dried',
+      productCode: 'S&S-50FDA-100',
+      productName: 'High & Crest',
+      productHsn: 'HSN-100',
+      productCategory: 'SLP-001',
+      categoryName: 'Instant Coffee',
+      invoiceNo: 'INV-123',
+      productWeight: 50,
+      quantity: 10,
+      status: 'In-Transit',
+      orderDate: '2026-12-03',
+      deliveryDate: '',
+      price: 342,
+      deliveryMiscCharge: 100,
+      totalTax: 17,
+      miscCharge: 5,
+      totalProcurementCost: 3542
+    };
+    service.createProcurementOrder(order).subscribe();
+
+    const request = httpTestingController.expectOne(
+      'http://localhost:5007/api/ProcurementMaster/procurement-orders'
+    );
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({
+      supplierName: 'Millatte',
+      productCode: 'S&S-50FDA-100',
+      categoryCode: 'SLP-001',
+      CategoryName: 'Instant Coffee',
+      processCode: 'S&SP-001',
+      ProcessName: 'Fridge Dried',
+      productWeight: 50,
+      productQty: 10,
+      invoiceNo: 'INV-123',
+      status: 'In-Transit',
+      orderDate: '2026-12-03',
+      deliveryDate: '',
+      price: 342,
+      delivery: 100,
+      tax: 17,
+      misc: 5
+    });
+    request.flush(null);
   });
 
   it('updates a procurement order by its hidden ID using the API payload field names', () => {
@@ -116,8 +198,8 @@ describe('ProcurementOrderService', () => {
       Delivery: 100,
       Tax: 17,
       Misc: 5,
-      batchNumber: '',
-      batchEntryDate: '',
+      orderDate: '2026-12-03',
+      deliveryDate: '2026-12-10',
       productQty: 10
     };
 

@@ -15,6 +15,9 @@
   @if (updateError) {
     <p class="field-error" role="alert">{{ updateError }}</p>
   }
+  @if (createError) {
+    <p class="field-error" role="alert">{{ createError }}</p>
+  }
 
   <form [formGroup]="purchaseOrderForm" (ngSubmit)="createPurchaseOrder()" novalidate>
     <label for="supplier">Supplier name</label>
@@ -86,20 +89,6 @@
       </div>
     </div>
 
-    <div class="form-row">
-      <div>
-        <label for="batchNumber">Batch number</label>
-        <input id="batchNumber" type="text" formControlName="batchNumber" maxlength="32" placeholder="e.g. B24A001" />
-        @if (purchaseOrderForm.controls.batchNumber.touched && purchaseOrderForm.controls.batchNumber.invalid) {
-          <span class="field-error">Enter a batch number using letters, numbers, or hyphens.</span>
-        }
-      </div>
-      <div>
-        <label for="batchEntryDate">Batch entry date</label>
-        <input id="batchEntryDate" type="datetime-local" formControlName="batchEntryDate" />
-      </div>
-    </div>
-
     <label for="status">Status</label>
     <select id="status" formControlName="status">
       <option value="" disabled>Select status</option>
@@ -110,6 +99,22 @@
     @if (statusLoadError) {
       <span class="field-error" role="alert">{{ statusLoadError }}</span>
     }
+    <div class="form-row">
+      <div>
+        <label for="orderDate">Order date</label>
+        <input id="orderDate" type="date" formControlName="orderDate" readonly />
+        @if (purchaseOrderForm.controls.orderDate.touched && purchaseOrderForm.controls.orderDate.invalid) {
+          <span class="field-error">Choose an order date.</span>
+        }
+      </div>
+      <div>
+        <label for="deliveryDate">Delivery date</label>
+        <input id="deliveryDate" type="date" formControlName="deliveryDate" readonly />
+        @if (purchaseOrderForm.controls.deliveryDate.touched && purchaseOrderForm.controls.deliveryDate.invalid) {
+          <span class="field-error">Choose a delivery date.</span>
+        }
+      </div>
+    </div>
     <label for="invoiceNo">Invoice number</label>
     <input
       id="invoiceNo"
@@ -157,8 +162,8 @@
       <small>Price × quantity + delivery &amp; misc charge + total tax + misc charge</small>
     </div>
 
-    <button class="create-button" type="submit">
-      {{ editingOrderId ? 'Update purchase order' : 'Create purchase order' }}
+    <button class="create-button" type="submit" [disabled]="createPending">
+      {{ createPending ? 'Submitting...' : editingOrderId ? 'Update purchase order' : 'Create purchase order' }}
     </button>
   </form>
 </section>

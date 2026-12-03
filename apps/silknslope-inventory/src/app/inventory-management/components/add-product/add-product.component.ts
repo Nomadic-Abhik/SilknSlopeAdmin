@@ -24,11 +24,6 @@ export class AddProductComponent {
     productCategory: new FormControl('', { validators: [Validators.required], nonNullable: true }),
     productWeight: new FormControl(0, { validators: [Validators.required, Validators.min(1)], nonNullable: true }),
     quantity: new FormControl(1, { validators: [Validators.required, Validators.min(1)], nonNullable: true }),
-    batchNumber: new FormControl('', {
-      validators: [Validators.required, Validators.pattern('^[A-Za-z0-9-]+$')],
-      nonNullable: true
-    }),
-    batchEntryDate: new FormControl(this.getCurrentDateTime(), { validators: [Validators.required], nonNullable: true }),
     mrp: new FormControl(0, { validators: [Validators.required, Validators.min(0.01)], nonNullable: true }),
     currentDiscount: new FormControl(0, {
       validators: [Validators.required, Validators.min(0), Validators.max(100)],
@@ -71,8 +66,6 @@ export class AddProductComponent {
       productCategory: value.productCategory,
       productWeight: Number(value.productWeight),
       quantity: Number(value.quantity),
-      batchNumber: value.batchNumber,
-      batchEntryDate: value.batchEntryDate,
       mrp: Number(value.mrp),
       currentDiscount: Number(value.currentDiscount)
     });
@@ -87,16 +80,9 @@ export class AddProductComponent {
       productCategory: '',
       productWeight: 0,
       quantity: 1,
-      batchNumber: '',
-      batchEntryDate: this.getCurrentDateTime(),
       mrp: 0,
       currentDiscount: 0
     });
   }
 
-  private getCurrentDateTime(): string {
-    const now = new Date();
-    const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
-    return localDate.toISOString().slice(0, 16);
-  }
 }
