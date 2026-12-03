@@ -1,10 +1,12 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   CategoryMasterItem,
   ProcessMasterItem,
-  ProductMasterItem,
-  PurchaseOrderDetails
+  ProcurementRequest,
+  ProcurementStatusMasterItem,
+  PurchaseOrderDetails,
+  UpdateProcurementOrderPayload
 } from '../../models/purchase-order.model';
 import { ProductMasterService } from '../../services/product-master.service';
 
@@ -15,23 +17,33 @@ import { ProductMasterService } from '../../services/product-master.service';
   templateUrl: './create-purchase-order.component.html',
   styleUrl: './create-purchase-order.component.scss'
 })
-export class CreatePurchaseOrderComponent {
+export class CreatePurchaseOrderComponent implements OnChanges {
+  private readonly formBuilder = inject(FormBuilder);
   @Input() supplierList: string[] = [];
   @Input() supplierLoadError: string | null = null;
   @Input() productCodeMasterList: string[] = [];
   @Input() productCodeLoadError: string | null = null;
   @Input() statusList: string[] = [];
   @Input() statusLoadError: string | null = null;
+  @Input() requestToEdit: ProcurementRequest | null = null;
+  @Input() updateError: string | null = null;
   processOptions: ProcessMasterItem[] = [];
   categoryOptions: CategoryMasterItem[] = [];
+  procurementStatusOptions: ProcurementStatusMasterItem[] = [];
   productDetailsLoadError: string | null = null;
   @Output() readonly purchaseOrderCreated = new EventEmitter<PurchaseOrderDetails>();
+  @Output() readonly purchaseOrderUpdated = new EventEmitter<{
+    orderId: string;
+    payload: UpdateProcurementOrderPayload;
+  }>();
+  editingOrderId: string | null = null;
 
   readonly purchaseOrderForm = this.formBuilder.nonNullable.group({
     supplier: ['', [Validators.required, Validators.maxLength(100)]],
     process: ['', Validators.required],
     productName: ['', Validators.required],
     productHsn: ['', Validators.required],
+    invoiceNo: [''],
     productCode: ['', Validators.required],
     productCategory: ['', Validators.required],
     productWeight: [0, [Validators.required, Validators.min(1)]],
@@ -46,12 +58,114 @@ export class CreatePurchaseOrderComponent {
   });
 
   constructor(
-    private readonly formBuilder: FormBuilder,
     private readonly productMasterService: ProductMasterService
   ) {
     this.purchaseOrderForm.controls.productName.disable();
     this.purchaseOrderForm.controls.productCategory.disable();
     this.purchaseOrderForm.controls.process.disable();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!changes['requestToEdit']) {
+      return;
+    }
+
+    if (this.requestToEdit) {
+      this.loadRequestForUpdate(this.requestToEdit);
+    } else if (this.editingOrderId) {
+      this.resetForCreate();
+    }
+  }
+
+  private loadRequestForUpdate(request: ProcurementRequest): void {
+    this.editingOrderId = request.orderId;
+    this.productDetailsLoadError = null;
+    this.processOptions = [{ code: request.processCode, name: request.processName }];
+    this.categoryOptions = [{ code: request.categoryCode, name: request.categoryName }];
+    this.purchaseOrderForm.controls.supplier.disable();
+    this.purchaseOrderForm.controls.productCode.disable();
+    this.purchaseOrderForm.controls.productHsn.disable();
+    this.purchaseOrderForm.controls.productWeight.disable();
+    this.purchaseOrderForm.controls.batchNumber.setValidators([
+      Validators.pattern('^[A-Za-z0-9-]+$')
+    ]);
+    this.purchaseOrderForm.controls.batchEntryDate.clearValidators();
+    this.purchaseOrderForm.controls.batchNumber.updateValueAndValidity({ emitEvent: false });
+    this.purchaseOrderForm.controls.batchEntryDate.updateValueAndValidity({ emitEvent: false });
+    this.purchaseOrderForm.patchValue({
+      supplier: request.supplierName,
+      process: request.processCode,
+      productName: '',
+      productHsn: '',
+      invoiceNo: request.invoiceNo,
+      productCode: request.productCode,
+      productCategory: request.categoryCode,
+      productWeight: request.productWeight,
+      quantity: request.productQty,
+      batchNumber: request.batchNumber,
+      batchEntryDate: request.batchEntryDate,
+      status: request.status,
+      price: request.price,
+      deliveryMiscCharge: request.delivery,
+      totalTax: request.tax,
+      miscCharge: request.misc
+    });
+
+    this.productMasterService.getProductByCode(request.productCode).subscribe({
+      next: (product) => {
+        if (this.editingOrderId !== request.orderId) {
+          return;
+        }
+
+        this.purchaseOrderForm.patchValue({
+          productName: product.name,
+          productHsn: product.productHsn
+        });
+      },
+      error: (error: unknown) => {
+        if (this.editingOrderId !== request.orderId) {
+          return;
+        }
+
+        console.error(`Unable to load product details for "${request.productCode}".`, error);
+        this.productDetailsLoadError = 'Unable to load the selected product details.';
+      }
+    });
+  }
+
+  private resetForCreate(): void {
+    this.editingOrderId = null;
+    this.productDetailsLoadError = null;
+    this.processOptions = [];
+    this.categoryOptions = [];
+    this.procurementStatusOptions = [];
+    this.purchaseOrderForm.controls.supplier.enable();
+    this.purchaseOrderForm.controls.productCode.enable();
+    this.purchaseOrderForm.controls.productHsn.enable();
+    this.purchaseOrderForm.controls.productWeight.enable();
+    this.purchaseOrderForm.controls.batchNumber.setValidators([
+      Validators.required,
+      Validators.pattern('^[A-Za-z0-9-]+$')
+    ]);
+    this.purchaseOrderForm.controls.batchEntryDate.setValidators(Validators.required);
+    this.purchaseOrderForm.reset({
+      supplier: '',
+      process: '',
+      productName: '',
+      productHsn: '',
+      invoiceNo: '',
+      productCode: '',
+      productCategory: '',
+      productWeight: 0,
+      quantity: 1,
+      batchNumber: '',
+      batchEntryDate: this.getCurrentDateTime(),
+      status: '',
+      price: 0,
+      deliveryMiscCharge: 0,
+      totalTax: 0,
+      miscCharge: 0
+    });
   }
 
   get totalProcurementCost(): number {
@@ -112,8 +226,37 @@ export class CreatePurchaseOrderComponent {
     }
 
     const value = this.purchaseOrderForm.getRawValue();
+    if (this.editingOrderId) {
+      this.purchaseOrderUpdated.emit({
+        orderId: this.editingOrderId,
+        payload: {
+          invoiceNo: value.invoiceNo,
+          status: value.status,
+          Price: Number(value.price),
+          Delivery: Number(value.deliveryMiscCharge),
+          Tax: Number(value.totalTax),
+          Misc: Number(value.miscCharge),
+          batchNumber: value.batchNumber,
+          batchEntryDate: value.batchEntryDate,
+          productQty: Number(value.quantity)
+        }
+      });
+      return;
+    }
+
+    const processName = this.processOptions.find((process) => process.code === value.process)?.name;
+    const categoryName = this.categoryOptions.find((category) => category.code === value.productCategory)?.name;
+
+    if (!processName || !categoryName) {
+      this.productDetailsLoadError = 'Unable to load the selected product details.';
+      return;
+    }
+
     this.purchaseOrderCreated.emit({
       ...value,
+      processName,
+      categoryName,
+      invoiceNo: value.invoiceNo,
       productWeight: Number(value.productWeight),
       quantity: Number(value.quantity),
       price: Number(value.price),
@@ -122,26 +265,7 @@ export class CreatePurchaseOrderComponent {
       miscCharge: Number(value.miscCharge),
       totalProcurementCost: this.totalProcurementCost
     });
-    this.purchaseOrderForm.reset({
-      supplier: '',
-      process: '',
-      productName: '',
-      productHsn: '',
-      productCode: '',
-      productCategory: '',
-      productWeight: 0,
-      quantity: 1,
-      batchNumber: '',
-      batchEntryDate: this.getCurrentDateTime(),
-      status: '',
-      price: 0,
-      deliveryMiscCharge: 0,
-      totalTax: 0,
-      miscCharge: 0
-    });
-    this.processOptions = [];
-    this.categoryOptions = [];
-    this.productDetailsLoadError = null;
+    this.resetForCreate();
   }
 
   private getCurrentDateTime(): string {

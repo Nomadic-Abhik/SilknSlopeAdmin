@@ -3,7 +3,7 @@
     <div>
       <p class="eyebrow">SilknSlope Admin / Procurement</p>
       <h1>Procurement Management</h1>
-      <p class="page-description">Create purchase orders and review current orders and their history.</p>
+      <p class="page-description">Create purchase orders and review active and past procurement requests.</p>
     </div>
     <span class="page-badge">Procurement</span>
   </header>
@@ -16,10 +16,21 @@
       [productCodeLoadError]="productCodeLoadError"
       [statusList]="statusList"
       [statusLoadError]="statusLoadError"
-      (purchaseOrderCreated)="createPurchaseOrder($event)" />
+      [requestToEdit]="requestToEdit()"
+      [updateError]="purchaseOrderUpdateError"
+      (purchaseOrderCreated)="createPurchaseOrder($event)"
+      (purchaseOrderUpdated)="updatePurchaseOrder($event)" />
     <div class="order-overview">
-      <procurement-review-purchase-order [orders]="purchaseOrders()" />
-      <procurement-review-purchase-order-history [orders]="purchaseOrders()" />
+      @if (activeProcurementRequestsLoadError) {
+        <p class="field-error" role="alert">{{ activeProcurementRequestsLoadError }}</p>
+      }
+      <procurement-review-purchase-order
+        [orders]="activeRequests()"
+        (requestSelected)="selectRequestForUpdate($event)" />
+      @if (pastProcurementRequestsLoadError) {
+        <p class="field-error" role="alert">{{ pastProcurementRequestsLoadError }}</p>
+      }
+      <procurement-review-purchase-order-history [orders]="pastRequests()" />
     </div>
   </div>
 </main>

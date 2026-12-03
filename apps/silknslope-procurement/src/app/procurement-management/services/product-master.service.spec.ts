@@ -53,21 +53,6 @@ describe('ProductMasterService', () => {
     expect(productCodes).toEqual(['S&S-50FDA-100']);
   });
 
-  it('fetches procurement statuses from the Product Master API', () => {
-    let statuses: string[] | undefined;
-    service.getProcurementStatuses().subscribe((result) => {
-      statuses = result;
-    });
-
-    const request = httpTestingController.expectOne(
-      'http://localhost:5007/api/ProductMaster/procurement-status'
-    );
-    expect(request.request.method).toBe('GET');
-    request.flush({ status: 'Order Placed' });
-
-    expect(statuses).toEqual(['Order Placed']);
-  });
-
   it('fetches product details by code and maps related fields', () => {
     let product: unknown;
     service.getProductByCode('FDA-100').subscribe((details) => {

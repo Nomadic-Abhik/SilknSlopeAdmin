@@ -1,12 +1,14 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, computed, signal } from '@angular/core';
 import { CreatePurchaseOrderComponent } from './components/create-purchase-order/create-purchase-order.component';
 import { ReviewPurchaseOrderComponent } from './components/review-purchase-order/review-purchase-order.component';
 import { ReviewPurchaseOrderHistoryComponent } from './components/review-purchase-order-history/review-purchase-order-history.component';
 import {
-  PurchaseOrder,
-  PurchaseOrderDetails
+  ProcurementRequest,
+  PurchaseOrderDetails,
+  UpdateProcurementOrderPayload
 } from './models/purchase-order.model';
 import { ProductMasterService } from './services/product-master.service';
+import { ProcurementOrderService } from './services/procurement-order.service';
 import { SupplierMasterService } from './services/supplier-master.service';
 
 @Component({
@@ -27,13 +29,24 @@ export class ProcurementManagementComponent implements OnInit {
   productCodeLoadError: string | null = null;
   statusList: string[] = [];
   statusLoadError: string | null = null;
+  activeProcurementRequestsLoadError: string | null = null;
+  pastProcurementRequestsLoadError: string | null = null;
+  purchaseOrderUpdateError: string | null = null;
 
-  readonly purchaseOrders = signal<PurchaseOrder[]>([]);
+  private readonly activeApiRequests = signal<ProcurementRequest[]>([]);
+  private readonly locallyCreatedRequests = signal<ProcurementRequest[]>([]);
+  readonly requestToEdit = signal<ProcurementRequest | null>(null);
+  readonly activeRequests = computed(() => [
+    ...this.locallyCreatedRequests(),
+    ...this.activeApiRequests()
+  ]);
+  readonly pastRequests = signal<ProcurementRequest[]>([]);
   private orderSequence = 0;
 
   constructor(
     private readonly productMasterService: ProductMasterService,
-    private readonly supplierMasterService: SupplierMasterService
+    private readonly supplierMasterService: SupplierMasterService,
+    private readonly procurementOrderService: ProcurementOrderService
   ) {}
 
   ngOnInit(): void {
@@ -59,7 +72,7 @@ export class ProcurementManagementComponent implements OnInit {
       }
     });
 
-    this.productMasterService.getProcurementStatuses().subscribe({
+    this.procurementOrderService.getProcurementStatuses().subscribe({
       next: (statuses) => {
         this.statusList = statuses;
         this.statusLoadError = null;
@@ -69,17 +82,84 @@ export class ProcurementManagementComponent implements OnInit {
         this.statusLoadError = 'Unable to load order statuses. Refresh the page to try again.';
       }
     });
+
+    this.loadProcurementRequests();
+  }
+
+  selectRequestForUpdate(request: ProcurementRequest): void {
+    this.purchaseOrderUpdateError = null;
+    this.requestToEdit.set(request);
+  }
+
+  updatePurchaseOrder(update: {
+    orderId: string;
+    payload: UpdateProcurementOrderPayload;
+  }): void {
+    this.purchaseOrderUpdateError = null;
+    this.procurementOrderService.updateProcurementOrder(update.orderId, update.payload).subscribe({
+      next: () => {
+        this.requestToEdit.set(null);
+        this.loadProcurementRequests();
+      },
+      error: (error: unknown) => {
+        console.error(`Unable to update procurement request "${update.orderId}".`, error);
+        this.purchaseOrderUpdateError = 'Unable to update the procurement request.';
+      }
+    });
   }
 
   createPurchaseOrder(details: PurchaseOrderDetails): void {
     this.orderSequence += 1;
-    this.purchaseOrders.update((orders) => [
+    this.locallyCreatedRequests.update((orders) => [
       {
-        ...details,
-        orderNumber: `PO-${Date.now().toString().slice(-8)}-${this.orderSequence}`,
-        createdAt: new Date().toISOString()
+        orderId: `PO-${Date.now().toString().slice(-8)}-${this.orderSequence}`,
+        persisted: false,
+        supplierName: details.supplier,
+        productCode: details.productCode,
+        categoryCode: details.productCategory,
+        categoryName: details.categoryName,
+        processCode: details.process,
+        processName: details.processName,
+        productWeight: details.productWeight,
+        productQty: details.quantity,
+        batchNumber: details.batchNumber,
+        batchEntryDate: details.batchEntryDate,
+        invoiceNo: '',
+        status: details.status,
+        price: details.price,
+        delivery: details.deliveryMiscCharge,
+        tax: details.totalTax,
+        misc: details.miscCharge,
+        totalProcurementCost: details.totalProcurementCost
       },
       ...orders
     ]);
+  }
+
+  private loadProcurementRequests(): void {
+    this.activeProcurementRequestsLoadError = null;
+    this.pastProcurementRequestsLoadError = null;
+
+    this.procurementOrderService.getProcurementOrders('active').subscribe({
+      next: (orders) => {
+        this.activeApiRequests.set(orders);
+        this.activeProcurementRequestsLoadError = null;
+      },
+      error: (error: unknown) => {
+        console.error('Unable to load active procurement requests.', error);
+        this.activeProcurementRequestsLoadError = 'Unable to load active procurement requests.';
+      }
+    });
+
+    this.procurementOrderService.getProcurementOrders('past').subscribe({
+      next: (orders) => {
+        this.pastRequests.set(orders);
+        this.pastProcurementRequestsLoadError = null;
+      },
+      error: (error: unknown) => {
+        console.error('Unable to load past procurement requests.', error);
+        this.pastProcurementRequestsLoadError = 'Unable to load past procurement requests.';
+      }
+    });
   }
 }

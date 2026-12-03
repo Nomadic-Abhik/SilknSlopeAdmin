@@ -1,14 +1,21 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
-import { Component, Input } from '@angular/core';
-import { PurchaseOrder } from '../../models/purchase-order.model';
+import { DecimalPipe } from '@angular/common';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { ProcurementRequest } from '../../models/purchase-order.model';
 
 @Component({
   selector: 'procurement-review-purchase-order',
   standalone: true,
-  imports: [DatePipe, DecimalPipe],
+  imports: [DecimalPipe],
   templateUrl: './review-purchase-order.component.html',
   styleUrl: './review-purchase-order.component.scss'
 })
 export class ReviewPurchaseOrderComponent {
-  @Input() orders: PurchaseOrder[] = [];
+  @Input() orders: ProcurementRequest[] = [];
+  @Output() readonly requestSelected = new EventEmitter<ProcurementRequest>();
+
+  selectRequest(request: ProcurementRequest): void {
+    if (request.persisted) {
+      this.requestSelected.emit(request);
+    }
+  }
 }

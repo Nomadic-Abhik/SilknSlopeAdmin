@@ -2,11 +2,19 @@
   <header class="panel-header">
     <div>
       <p class="eyebrow">Order entry</p>
-      <h2 id="create-purchase-order-title">Create purchase order</h2>
-      <p class="panel-description">Enter supplier and product batch details to create a purchase order.</p>
+      <h2 id="create-purchase-order-title">
+        {{ editingOrderId ? 'Update purchase order' : 'Create purchase order' }}
+      </h2>
+      <p class="panel-description">
+        {{ editingOrderId ? 'Update the editable procurement request details.' : 'Enter supplier and product batch details to create a purchase order.' }}
+      </p>
     </div>
     <span class="step-number" aria-hidden="true">01</span>
   </header>
+
+  @if (updateError) {
+    <p class="field-error" role="alert">{{ updateError }}</p>
+  }
 
   <form [formGroup]="purchaseOrderForm" (ngSubmit)="createPurchaseOrder()" novalidate>
     <label for="supplier">Supplier name</label>
@@ -102,6 +110,12 @@
     @if (statusLoadError) {
       <span class="field-error" role="alert">{{ statusLoadError }}</span>
     }
+    <label for="invoiceNo">Invoice number</label>
+    <input
+      id="invoiceNo"
+      type="text"
+      formControlName="invoiceNo"
+      [readonly]="purchaseOrderForm.controls.status.value === '1'" />
 
     <div class="form-row">
       <div>
@@ -143,6 +157,8 @@
       <small>Price × quantity + delivery &amp; misc charge + total tax + misc charge</small>
     </div>
 
-    <button class="create-button" type="submit">Create purchase order</button>
+    <button class="create-button" type="submit">
+      {{ editingOrderId ? 'Update purchase order' : 'Create purchase order' }}
+    </button>
   </form>
 </section>

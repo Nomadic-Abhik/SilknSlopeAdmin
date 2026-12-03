@@ -39,10 +39,14 @@ describe('CreatePurchaseOrderComponent', () => {
     const component = fixture.componentInstance;
     const emitted = jasmine.createSpy('purchaseOrderCreated');
     component.purchaseOrderCreated.subscribe(emitted);
+    component.processOptions = [{ code: 'PROC-001', name: 'Fridge Dried' }];
+    component.categoryOptions = [{ code: 'CAT-001', name: 'Instant Coffee' }];
     component.purchaseOrderForm.patchValue({
       supplier: 'SunBlessed',
+      process: 'PROC-001',
       productCode: 'FDA-100',
       productHsn: 'HSN-100',
+      productCategory: 'CAT-001',
       productWeight: 10,
       quantity: 1,
       batchNumber: 'B24A001',
@@ -97,5 +101,80 @@ describe('CreatePurchaseOrderComponent', () => {
     }));
     expect(component.processOptions).toEqual([{ code: 'PROC-001', name: 'Fridge Dried' }]);
     expect(component.categoryOptions).toEqual([{ code: 'CAT-001', name: 'Instant Coffee' }]);
+  });
+
+  it('loads an active request for update and emits only the editable fields', async () => {
+    const productMasterService = jasmine.createSpyObj<ProductMasterService>(
+      'ProductMasterService',
+      ['getProductByCode']
+    );
+    productMasterService.getProductByCode.and.returnValue(of({
+      code: 'S&S-50FDA-100',
+      name: 'High & Crest',
+      productHsn: 'HSN-100',
+      productWeight: 50,
+      processCode: 'S&SP-001',
+      processName: 'Fridge Dried',
+      categoryCode: 'SLP-001',
+      categoryName: 'Instant Coffee'
+    }));
+
+    await TestBed.configureTestingModule({
+      imports: [CreatePurchaseOrderComponent],
+      providers: [{ provide: ProductMasterService, useValue: productMasterService }]
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(CreatePurchaseOrderComponent);
+    const component = fixture.componentInstance;
+    const emitted = jasmine.createSpy('purchaseOrderUpdated');
+    component.purchaseOrderUpdated.subscribe(emitted);
+    fixture.componentRef.setInput('requestToEdit', {
+      orderId: '6b0e70db6284cc4e7cb55dc3',
+      persisted: true,
+      supplierName: 'Millatte',
+      productCode: 'S&S-50FDA-100',
+      categoryCode: 'SLP-001',
+      categoryName: 'Instant Coffee',
+      processCode: 'S&SP-001',
+      processName: 'Fridge Dried',
+      productWeight: 50,
+      productQty: 10,
+      batchNumber: '',
+      batchEntryDate: '',
+      invoiceNo: '',
+      status: 'Accounted & Closed',
+      price: 342,
+      delivery: 100,
+      tax: 17,
+      misc: 5,
+      totalProcurementCost: 3542
+    });
+    fixture.detectChanges();
+
+    expect(component.purchaseOrderForm.controls.supplier.disabled).toBeTrue();
+    expect(component.purchaseOrderForm.controls.productCode.disabled).toBeTrue();
+    expect(component.purchaseOrderForm.controls.productWeight.disabled).toBeTrue();
+    expect(component.purchaseOrderForm.controls.quantity.enabled).toBeTrue();
+    expect(component.purchaseOrderForm.controls.status.enabled).toBeTrue();
+    expect(component.purchaseOrderForm.controls.batchNumber.enabled).toBeTrue();
+
+    component.purchaseOrderForm.controls.status.setValue('Invoiced');
+    component.purchaseOrderForm.controls.price.setValue(350);
+    component.createPurchaseOrder();
+
+    expect(emitted).toHaveBeenCalledWith({
+      orderId: '6b0e70db6284cc4e7cb55dc3',
+      payload: {
+        invoiceNo: '',
+        status: 'Invoiced',
+        Price: 350,
+        Delivery: 100,
+        Tax: 17,
+        Misc: 5,
+        batchNumber: '',
+        batchEntryDate: '',
+        productQty: 10
+      }
+    });
   });
 });

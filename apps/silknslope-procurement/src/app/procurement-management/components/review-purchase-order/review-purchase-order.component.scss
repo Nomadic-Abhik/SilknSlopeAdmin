@@ -82,8 +82,13 @@ td {
   white-space: nowrap;
 }
 
-.order-number {
-  font-weight: 700;
+tbody tr.selectable {
+  cursor: pointer;
+}
+
+tbody tr.selectable:focus-visible {
+  outline: 2px solid var(--color-brand, #75533c);
+  outline-offset: -2px;
 }
 
 .status {

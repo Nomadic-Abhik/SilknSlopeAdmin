@@ -2,8 +2,8 @@
   <header class="panel-header">
     <div>
       <p class="eyebrow">Procurement records</p>
-      <h2 id="purchase-order-history-title">Purchase order history</h2>
-      <p class="panel-description">History of purchase orders created in this session.</p>
+      <h2 id="purchase-order-history-title">Past procurement requests</h2>
+      <p class="panel-description">Previously completed procurement requests.</p>
     </div>
     <span class="order-count">{{ orders.length }}</span>
   </header>
@@ -12,31 +12,45 @@
     <table>
       <thead>
         <tr>
-          <th scope="col">Order</th>
-          <th scope="col">Created</th>
           <th scope="col">Supplier</th>
-          <th scope="col">Product</th>
-          <th scope="col">Product HSN</th>
+          <th scope="col">Product code</th>
+          <th scope="col">Process</th>
+          <th scope="col">Category</th>
+          <th scope="col">Weight (g)</th>
           <th scope="col">Quantity</th>
-          <th scope="col">Total procurement cost (INR)</th>
+          <th scope="col">Batch number</th>
+          <th scope="col">Batch entry</th>
+          <th scope="col">Invoice number</th>
+          <th scope="col">Price (INR)</th>
+          <th scope="col">Delivery (INR)</th>
+          <th scope="col">Tax (INR)</th>
+          <th scope="col">Misc Charge (INR)</th>
+          <th scope="col">Total Procurement Cost (INR)</th>
           <th scope="col">Status</th>
         </tr>
       </thead>
       <tbody>
-        @for (order of orders; track order.orderNumber) {
+        @for (order of orders; track order.orderId) {
           <tr>
-            <td class="order-number">{{ order.orderNumber }}</td>
-            <td>{{ order.createdAt | date: 'medium' }}</td>
-            <td>{{ order.supplier }}</td>
-            <td>{{ order.productName }}</td>
-            <td>{{ order.productHsn }}</td>
-            <td>{{ order.quantity }}</td>
+            <td>{{ order.supplierName }}</td>
+            <td>{{ order.productCode }}</td>
+            <td>{{ order.processName }}</td>
+            <td>{{ order.categoryName }}</td>
+            <td>{{ order.productWeight }}</td>
+            <td>{{ order.productQty }}</td>
+            <td>{{ order.batchNumber }}</td>
+            <td>{{ order.batchEntryDate }}</td>
+            <td>{{ order.invoiceNo }}</td>
+            <td>{{ order.price | number: '1.2-2' }}</td>
+            <td>{{ order.delivery | number: '1.2-2' }}</td>
+            <td>{{ order.tax | number: '1.2-2' }}</td>
+            <td>{{ order.misc | number: '1.2-2' }}</td>
             <td>{{ order.totalProcurementCost | number: '1.2-2' }}</td>
             <td><span class="status">{{ order.status }}</span></td>
           </tr>
         } @empty {
           <tr>
-            <td class="empty-cell" colspan="8">Created purchase orders will appear here.</td>
+            <td class="empty-cell" colspan="15">Past procurement requests will appear here.</td>
           </tr>
         }
       </tbody>
