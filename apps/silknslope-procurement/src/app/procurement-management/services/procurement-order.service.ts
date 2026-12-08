@@ -68,9 +68,7 @@ export class ProcurementOrderService {
         supplierName: order.supplier,
         productCode: order.productCode,
         categoryCode: order.productCategory,
-        CategoryName: order.categoryName,
         processCode: order.process,
-        ProcessName: order.processName,
         productWeight: order.productWeight,
         productQty: order.quantity,
         invoiceNo: order.invoiceNo,
@@ -78,7 +76,7 @@ export class ProcurementOrderService {
         orderDate: order.orderDate,
         deliveryDate: order.deliveryDate,
         price: order.price,
-        delivery: order.deliveryMiscCharge,
+        deliveryCharge: order.deliveryCharge,
         tax: order.totalTax,
         misc: order.miscCharge
       }
@@ -144,10 +142,13 @@ export class ProcurementOrderService {
     const productWeight = this.getNumber('product weight', dto['productWeight'], 1);
     const productQty = this.getNumber('product quantity', dto['productQty'], 1);
     const price = this.getNumber('price', dto['Price'] ?? dto['price']);
-    const delivery = this.getNumber('delivery charge', dto['delivery'] ?? dto['Delivery']);
+    const deliveryCharge = this.getNumber(
+      'delivery charge',
+      dto['deliveryCharge'] ?? dto['DeliveryCharge'] ?? dto['delivery'] ?? dto['Delivery']
+    );
     const tax = this.getNumber('tax', dto['tax'] ?? dto['Tax']);
     const misc = this.getNumber('miscellaneous charge', dto['misc'] ?? dto['Misc']);
-    const totalProcurementCost = price * productQty + delivery + tax + misc;
+    const totalProcurementCost = price * productQty + deliveryCharge + tax + misc;
 
     return {
       orderId,
@@ -165,7 +166,7 @@ export class ProcurementOrderService {
       orderDate: this.getText('order date', dto['orderDate']),
       deliveryDate: this.getText('delivery date', dto['deliveryDate']),
       price,
-      delivery,
+      deliveryCharge,
       tax,
       misc,
       totalProcurementCost: Math.round((totalProcurementCost + Number.EPSILON) * 100) / 100

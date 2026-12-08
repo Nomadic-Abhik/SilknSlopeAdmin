@@ -1,4 +1,18 @@
 <section class="panel" aria-labelledby="create-purchase-order-title">
+  @if (toast) {
+    <div
+      class="toast"
+      [class.toast-success]="toast.type === 'success'"
+      [class.toast-error]="toast.type === 'error'"
+      [attr.role]="toast.type === 'error' ? 'alert' : 'status'"
+      [attr.aria-live]="toast.type === 'error' ? 'assertive' : 'polite'">
+      <span>{{ toast.message }}</span>
+      <button type="button" class="toast-close" aria-label="Dismiss notification" (click)="dismissToast()">
+        &times;
+      </button>
+    </div>
+  }
+
   <header class="panel-header">
     <div>
       <p class="eyebrow">Order entry</p>
@@ -11,13 +25,6 @@
     </div>
     <span class="step-number" aria-hidden="true">01</span>
   </header>
-
-  @if (updateError) {
-    <p class="field-error" role="alert">{{ updateError }}</p>
-  }
-  @if (createError) {
-    <p class="field-error" role="alert">{{ createError }}</p>
-  }
 
   <form [formGroup]="purchaseOrderForm" (ngSubmit)="createPurchaseOrder()" novalidate>
     <label for="supplier">Supplier name</label>
@@ -131,9 +138,9 @@
         }
       </div>
       <div>
-        <label for="deliveryMiscCharge">Delivery &amp; Misc Charge (INR)</label>
-        <input id="deliveryMiscCharge" type="number" formControlName="deliveryMiscCharge" min="0" step="0.01" />
-        @if (purchaseOrderForm.controls.deliveryMiscCharge.touched && purchaseOrderForm.controls.deliveryMiscCharge.invalid) {
+        <label for="deliveryCharge">Delivery &amp; Misc Charge (INR)</label>
+        <input id="deliveryCharge" type="number" formControlName="deliveryCharge" min="0" step="0.01" />
+        @if (purchaseOrderForm.controls.deliveryCharge.touched && purchaseOrderForm.controls.deliveryCharge.invalid) {
           <span class="field-error">Enter a delivery and miscellaneous charge of 0 or more.</span>
         }
       </div>
@@ -162,8 +169,8 @@
       <small>Price × quantity + delivery &amp; misc charge + total tax + misc charge</small>
     </div>
 
-    <button class="create-button" type="submit" [disabled]="createPending">
-      {{ createPending ? 'Submitting...' : editingOrderId ? 'Update purchase order' : 'Create purchase order' }}
+    <button class="create-button" type="submit" [disabled]="createPending || updatePending">
+      {{ createPending || updatePending ? 'Submitting...' : editingOrderId ? 'Update purchase order' : 'Create purchase order' }}
     </button>
   </form>
 </section>

@@ -17,12 +17,8 @@
       [statusList]="statusList"
       [statusLoadError]="statusLoadError"
       [requestToEdit]="requestToEdit()"
-      [createError]="purchaseOrderCreateError"
-      [createPending]="purchaseOrderCreatePending"
-      [createSuccessVersion]="purchaseOrderCreateSuccessVersion"
-      [updateError]="purchaseOrderUpdateError"
-      (purchaseOrderCreated)="createPurchaseOrder($event)"
-      (purchaseOrderUpdated)="updatePurchaseOrder($event)" />
+      (purchaseOrderCreated)="onPurchaseOrderCreated()"
+      (purchaseOrderUpdated)="onPurchaseOrderUpdated()" />
     <div class="order-overview">
       @if (activeProcurementRequestsLoadError) {
         <p class="field-error" role="alert">{{ activeProcurementRequestsLoadError }}</p>

@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   CategoryMasterItem,
@@ -9,6 +9,7 @@ import {
   UpdateProcurementOrderPayload
 } from '../../models/purchase-order.model';
 import { ProductMasterService } from '../../services/product-master.service';
+import { ProcurementOrderService } from '../../services/procurement-order.service';
 
 @Component({
   selector: 'procurement-create-purchase-order',
@@ -17,7 +18,7 @@ import { ProductMasterService } from '../../services/product-master.service';
   templateUrl: './create-purchase-order.component.html',
   styleUrl: './create-purchase-order.component.scss'
 })
-export class CreatePurchaseOrderComponent implements OnChanges {
+export class CreatePurchaseOrderComponent implements OnChanges, OnDestroy {
   private readonly formBuilder = inject(FormBuilder);
   @Input() supplierList: string[] = [];
   @Input() supplierLoadError: string | null = null;
@@ -25,20 +26,17 @@ export class CreatePurchaseOrderComponent implements OnChanges {
   @Input() productCodeLoadError: string | null = null;
   @Input() statusList: string[] = [];
   @Input() statusLoadError: string | null = null;
-  @Input() createError: string | null = null;
-  @Input() createPending = false;
-  @Input() createSuccessVersion = 0;
   @Input() requestToEdit: ProcurementRequest | null = null;
-  @Input() updateError: string | null = null;
+  createPending = false;
+  updatePending = false;
+  toast: { type: 'success' | 'error'; message: string } | null = null;
+  private toastTimeout: ReturnType<typeof setTimeout> | null = null;
   processOptions: ProcessMasterItem[] = [];
   categoryOptions: CategoryMasterItem[] = [];
   procurementStatusOptions: ProcurementStatusMasterItem[] = [];
   productDetailsLoadError: string | null = null;
-  @Output() readonly purchaseOrderCreated = new EventEmitter<PurchaseOrderDetails>();
-  @Output() readonly purchaseOrderUpdated = new EventEmitter<{
-    orderId: string;
-    payload: UpdateProcurementOrderPayload;
-  }>();
+  @Output() readonly purchaseOrderCreated = new EventEmitter<void>();
+  @Output() readonly purchaseOrderUpdated = new EventEmitter<void>();
   editingOrderId: string | null = null;
 
   readonly purchaseOrderForm = this.formBuilder.nonNullable.group({
@@ -55,13 +53,14 @@ export class CreatePurchaseOrderComponent implements OnChanges {
     orderDate: [this.getCurrentDate(), Validators.required],
     deliveryDate: ['', []],
     price: [0, [Validators.required, Validators.min(0.01)]],
-    deliveryMiscCharge: [0, [Validators.required, Validators.min(0)]],
+    deliveryCharge: [0, [Validators.required, Validators.min(0)]],
     totalTax: [0, [Validators.required, Validators.min(0)]],
     miscCharge: [0, [Validators.required, Validators.min(0)]]
   });
 
   constructor(
-    private readonly productMasterService: ProductMasterService
+    private readonly productMasterService: ProductMasterService,
+    private readonly procurementOrderService: ProcurementOrderService
   ) {
     this.purchaseOrderForm.controls.productName.disable();
     this.purchaseOrderForm.controls.productCategory.disable();
@@ -79,11 +78,11 @@ export class CreatePurchaseOrderComponent implements OnChanges {
     });
   }
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['createSuccessVersion'] && this.createSuccessVersion > 0) {
-      this.resetForCreate();
-    }
+  ngOnDestroy(): void {
+    this.clearToastTimeout();
+  }
 
+  ngOnChanges(changes: SimpleChanges): void {
     if (!changes['requestToEdit']) {
       return;
     }
@@ -118,7 +117,7 @@ export class CreatePurchaseOrderComponent implements OnChanges {
       orderDate: request.orderDate,
       deliveryDate: request.deliveryDate,
       price: request.price,
-      deliveryMiscCharge: request.delivery,
+      deliveryCharge: request.deliveryCharge,
       totalTax: request.tax,
       miscCharge: request.misc
     });
@@ -170,7 +169,7 @@ export class CreatePurchaseOrderComponent implements OnChanges {
       orderDate: this.getCurrentDate(),
       deliveryDate: '',
       price: 0,
-      deliveryMiscCharge: 0,
+      deliveryCharge: 0,
       totalTax: 0,
       miscCharge: 0
     });
@@ -178,9 +177,9 @@ export class CreatePurchaseOrderComponent implements OnChanges {
   }
 
   get totalProcurementCost(): number {
-    const { price, quantity, deliveryMiscCharge, totalTax, miscCharge } = this.purchaseOrderForm.getRawValue();
+    const { price, quantity, deliveryCharge, totalTax, miscCharge } = this.purchaseOrderForm.getRawValue();
     const total = Number(price) * Number(quantity) +
-      Number(deliveryMiscCharge) +
+      Number(deliveryCharge) +
       Number(totalTax) +
       Number(miscCharge);
     return Math.round((total + Number.EPSILON) * 100) / 100;
@@ -230,25 +229,40 @@ export class CreatePurchaseOrderComponent implements OnChanges {
   }
 
   createPurchaseOrder(): void {
-    if (this.createPending || this.purchaseOrderForm.invalid) {
+    if (this.createPending || this.updatePending) {
+      return;
+    }
+
+    if (this.purchaseOrderForm.invalid) {
       this.purchaseOrderForm.markAllAsTouched();
       return;
     }
 
     const value = this.purchaseOrderForm.getRawValue();
     if (this.editingOrderId) {
-      this.purchaseOrderUpdated.emit({
-        orderId: this.editingOrderId,
-        payload: {
-          invoiceNo: value.invoiceNo,
-          status: value.status,
-          Price: Number(value.price),
-          Delivery: Number(value.deliveryMiscCharge),
-          Tax: Number(value.totalTax),
-          Misc: Number(value.miscCharge),
-          orderDate: value.orderDate,
-          deliveryDate: value.deliveryDate,
-          productQty: Number(value.quantity)
+      const orderId = this.editingOrderId;
+      const payload: UpdateProcurementOrderPayload = {
+        invoiceNo: value.invoiceNo,
+        status: value.status,
+        price: Number(value.price),
+        deliveryCharge: Number(value.deliveryCharge),
+        tax: Number(value.totalTax),
+        misc: Number(value.miscCharge),
+        deliveryDate: value.deliveryDate,
+        productQty: Number(value.quantity)
+      };
+
+      this.updatePending = true;
+      this.procurementOrderService.updateProcurementOrder(orderId, payload).subscribe({
+        next: () => {
+          this.updatePending = false;
+          this.showToast('success', 'Purchase order updated successfully.');
+          this.purchaseOrderUpdated.emit();
+        },
+        error: (error: unknown) => {
+          console.error(`Unable to update procurement request "${orderId}".`, error);
+          this.updatePending = false;
+          this.showToast('error', 'Unable to update the procurement request.');
         }
       });
       return;
@@ -262,7 +276,7 @@ export class CreatePurchaseOrderComponent implements OnChanges {
       return;
     }
 
-    this.purchaseOrderCreated.emit({
+    const order: PurchaseOrderDetails = {
       ...value,
       processName,
       categoryName,
@@ -270,11 +284,47 @@ export class CreatePurchaseOrderComponent implements OnChanges {
       productWeight: Number(value.productWeight),
       quantity: Number(value.quantity),
       price: Number(value.price),
-      deliveryMiscCharge: Number(value.deliveryMiscCharge),
+      deliveryCharge: Number(value.deliveryCharge),
       totalTax: Number(value.totalTax),
       miscCharge: Number(value.miscCharge),
       totalProcurementCost: this.totalProcurementCost
+    };
+
+    this.createPending = true;
+    this.procurementOrderService.createProcurementOrder(order).subscribe({
+      next: () => {
+        this.createPending = false;
+        this.resetForCreate();
+        this.showToast('success', 'Purchase order created successfully.');
+        this.purchaseOrderCreated.emit();
+      },
+      error: (error: unknown) => {
+        console.error('Unable to create procurement order.', error);
+        this.createPending = false;
+        this.showToast('error', 'Unable to create the purchase order.');
+      }
     });
+  }
+
+  dismissToast(): void {
+    this.clearToastTimeout();
+    this.toast = null;
+  }
+
+  private showToast(type: 'success' | 'error', message: string): void {
+    this.clearToastTimeout();
+    this.toast = { type, message };
+
+    if (type === 'success') {
+      this.toastTimeout = setTimeout(() => this.dismissToast(), 5000);
+    }
+  }
+
+  private clearToastTimeout(): void {
+    if (this.toastTimeout !== null) {
+      clearTimeout(this.toastTimeout);
+      this.toastTimeout = null;
+    }
   }
 
   private getCurrentDate(): string {

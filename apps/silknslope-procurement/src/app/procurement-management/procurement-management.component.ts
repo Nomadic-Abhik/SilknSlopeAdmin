@@ -4,9 +4,7 @@ import { ReviewPurchaseOrderComponent } from './components/review-purchase-order
 import { ReviewPurchaseOrderHistoryComponent } from './components/review-purchase-order-history/review-purchase-order-history.component';
 import {
   ProcurementOrdersPage,
-  ProcurementRequest,
-  PurchaseOrderDetails,
-  UpdateProcurementOrderPayload
+  ProcurementRequest
 } from './models/purchase-order.model';
 import { ProcurementPaginationChange } from './components/procurement-pagination/procurement-pagination.component';
 import { ProductMasterService } from './services/product-master.service';
@@ -33,10 +31,6 @@ export class ProcurementManagementComponent implements OnInit {
   statusLoadError: string | null = null;
   activeProcurementRequestsLoadError: string | null = null;
   pastProcurementRequestsLoadError: string | null = null;
-  purchaseOrderCreateError: string | null = null;
-  purchaseOrderCreatePending = false;
-  purchaseOrderCreateSuccessVersion = 0;
-  purchaseOrderUpdateError: string | null = null;
   activePageNumber = 1;
   activePageSize = 5;
   activeTotalCount = 0;
@@ -95,47 +89,17 @@ export class ProcurementManagementComponent implements OnInit {
   }
 
   selectRequestForUpdate(request: ProcurementRequest): void {
-    this.purchaseOrderUpdateError = null;
     this.requestToEdit.set(request);
   }
 
-  updatePurchaseOrder(update: {
-    orderId: string;
-    payload: UpdateProcurementOrderPayload;
-  }): void {
-    this.purchaseOrderUpdateError = null;
-    this.procurementOrderService.updateProcurementOrder(update.orderId, update.payload).subscribe({
-      next: () => {
-        this.requestToEdit.set(null);
-        this.loadProcurementRequests();
-      },
-      error: (error: unknown) => {
-        console.error(`Unable to update procurement request "${update.orderId}".`, error);
-        this.purchaseOrderUpdateError = 'Unable to update the procurement request.';
-      }
-    });
+  onPurchaseOrderUpdated(): void {
+    this.requestToEdit.set(null);
+    this.loadProcurementRequests();
   }
 
-  createPurchaseOrder(details: PurchaseOrderDetails): void {
-    if (this.purchaseOrderCreatePending) {
-      return;
-    }
-
-    this.purchaseOrderCreateError = null;
-    this.purchaseOrderCreatePending = true;
-    this.procurementOrderService.createProcurementOrder(details).subscribe({
-      next: () => {
-        this.purchaseOrderCreatePending = false;
-        this.purchaseOrderCreateSuccessVersion += 1;
-        this.activePageNumber = 1;
-        this.loadProcurementRequests();
-      },
-      error: (error: unknown) => {
-        console.error('Unable to create procurement order.', error);
-        this.purchaseOrderCreatePending = false;
-        this.purchaseOrderCreateError = 'Unable to create the purchase order.';
-      }
-    });
+  onPurchaseOrderCreated(): void {
+    this.activePageNumber = 1;
+    this.loadProcurementRequests();
   }
 
   private loadProcurementRequests(): void {

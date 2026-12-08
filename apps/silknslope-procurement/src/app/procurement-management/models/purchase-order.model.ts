@@ -40,7 +40,7 @@ export interface PurchaseOrderDetails {
   orderDate: string;
   deliveryDate: string;
   price: number;
-  deliveryMiscCharge: number;
+  deliveryCharge: number;
   totalTax: number;
   miscCharge: number;
   totalProcurementCost: number;
@@ -60,7 +60,7 @@ export interface PurchaseOrder {
   orderDate: PurchaseOrderDetails['orderDate'];
   deliveryDate: PurchaseOrderDetails['deliveryDate'];
   price: PurchaseOrderDetails['price'];
-  deliveryMiscCharge: PurchaseOrderDetails['deliveryMiscCharge'];
+  deliveryCharge: PurchaseOrderDetails['deliveryCharge'];
   totalTax: PurchaseOrderDetails['totalTax'];
   miscCharge: PurchaseOrderDetails['miscCharge'];
   totalProcurementCost: PurchaseOrderDetails['totalProcurementCost'];
@@ -83,7 +83,7 @@ export interface ProcurementRequest {
   orderDate: string;
   deliveryDate: string;
   price: number;
-  delivery: number;
+  deliveryCharge: number;
   tax: number;
   misc: number;
   totalProcurementCost: number;
@@ -97,11 +97,10 @@ export interface ProcurementOrdersPage {
 export interface UpdateProcurementOrderPayload {
   invoiceNo: string;
   status: string;
-  Price: number;
-  Delivery: number;
-  Tax: number;
-  Misc: number;
-  orderDate: string;
+  price: number;
+  deliveryCharge: number;
+  tax: number;
+  misc: number;
   deliveryDate: string;
   productQty: number;
 }

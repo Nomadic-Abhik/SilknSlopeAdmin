@@ -103,7 +103,7 @@ describe('ProcurementOrderService', () => {
         orderDate: '2026-12-03',
         deliveryDate: '2026-12-10',
         price: 342,
-        delivery: 100,
+        deliveryCharge: 100,
         tax: 17,
         misc: 5,
         totalProcurementCost: 3542
@@ -134,7 +134,7 @@ describe('ProcurementOrderService', () => {
       invoiceNo: '',
       status: 'Order Placed',
       price: 440,
-      delivery: 100,
+      deliveryCharge: 100,
       tax: 22,
       misc: 5,
       orderDate: '',
@@ -180,7 +180,7 @@ describe('ProcurementOrderService', () => {
       orderDate: '2026-12-03',
       deliveryDate: '',
       price: '342',
-      Delivery: 100.105,
+      DeliveryCharge: 100.105,
       Tax: 17,
       Misc: 5,
       CategoryName: 'Instant Coffee',
@@ -227,7 +227,7 @@ describe('ProcurementOrderService', () => {
       orderDate: '2026-12-03',
       deliveryDate: '',
       price: 342,
-      deliveryMiscCharge: 100,
+      deliveryCharge: 100,
       totalTax: 17,
       miscCharge: 5,
       totalProcurementCost: 3542
@@ -242,9 +242,7 @@ describe('ProcurementOrderService', () => {
       supplierName: 'Millatte',
       productCode: 'S&S-50FDA-100',
       categoryCode: 'SLP-001',
-      CategoryName: 'Instant Coffee',
       processCode: 'S&SP-001',
-      ProcessName: 'Fridge Dried',
       productWeight: 50,
       productQty: 10,
       invoiceNo: 'INV-123',
@@ -252,7 +250,7 @@ describe('ProcurementOrderService', () => {
       orderDate: '2026-12-03',
       deliveryDate: '',
       price: 342,
-      delivery: 100,
+      deliveryCharge: 100,
       tax: 17,
       misc: 5
     });
@@ -263,11 +261,10 @@ describe('ProcurementOrderService', () => {
     const payload = {
       invoiceNo: '',
       status: 'Invoiced',
-      Price: 342,
-      Delivery: 100,
-      Tax: 17,
-      Misc: 5,
-      orderDate: '2026-12-03',
+      price: 342,
+      deliveryCharge: 100,
+      tax: 17,
+      misc: 5,
       deliveryDate: '2026-12-10',
       productQty: 10
     };

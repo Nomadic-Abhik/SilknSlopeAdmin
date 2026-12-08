@@ -110,6 +110,45 @@ input[readonly] {
   font-size: 0.78rem;
 }
 
+.toast {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  width: min(24rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 1px solid var(--color-border, #dedad4);
+  border-radius: 0.75rem;
+  background: var(--color-surface, #fff);
+  box-shadow: 0 12px 30px rgb(38 33 27 / 18%);
+  font-size: 0.9rem;
+}
+
+.toast-success {
+  border-inline-start: 4px solid #287a40;
+}
+
+.toast-error {
+  border-inline-start: 4px solid #a23930;
+}
+
+.toast-close {
+  width: auto;
+  min-width: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted, #71766f);
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
 .create-button {
   margin-top: 0.8rem;
   padding: 0.8rem 1rem;
