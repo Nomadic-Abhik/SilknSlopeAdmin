@@ -50,7 +50,7 @@ export class ProcurementOrderService {
   getProcurementOrders(
     currentState: ProcurementRequestState,
     pageNumber = 1,
-    pageSize = 5
+    pageSize = 10
   ): Observable<ProcurementOrdersPage> {
     const params = new HttpParams()
       .set('currentState', currentState)

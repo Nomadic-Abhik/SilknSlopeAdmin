@@ -8,6 +8,15 @@
     <span class="order-count">{{ totalCount }}</span>
   </header>
 
+  @if (message) {
+    <div class="delivered-toast" role="status" aria-live="polite">
+      <span>{{ message }}</span>
+      <button type="button" aria-label="Dismiss notification" (click)="dismissMessage()">
+        &times;
+      </button>
+    </div>
+  }
+
   <div class="table-wrap">
     <table>
       <thead>
@@ -34,7 +43,9 @@
           <tr
             [attr.role]="order.persisted ? 'button' : null"
             [attr.tabindex]="order.persisted ? 0 : null"
-            [class.selectable]="order.persisted"
+            [class.selectable]="order.persisted && !isDeliveredStatus(order.status)"
+            [class.delivered]="order.persisted && isDeliveredStatus(order.status)"
+            [attr.aria-label]="isDeliveredStatus(order.status) ? 'Delivered order. Inventory update required.' : null"
             (click)="selectRequest(order)"
             (keydown.enter)="selectRequest(order)"
             (keydown.space)="selectRequest(order); $event.preventDefault()">

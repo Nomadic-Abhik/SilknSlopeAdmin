@@ -91,6 +91,46 @@ tbody tr.selectable:focus-visible {
   outline-offset: -2px;
 }
 
+tbody tr.delivered {
+  cursor: help;
+}
+
+tbody tr.delivered:focus-visible {
+  outline: 2px solid var(--color-brand, #75533c);
+  outline-offset: -2px;
+}
+
+.delivered-toast {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 1000;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  width: min(24rem, calc(100vw - 2rem));
+  padding: 1rem;
+  border: 1px solid var(--color-border, #dedad4);
+  border-inline-start: 4px solid var(--color-brand, #75533c);
+  border-radius: 0.75rem;
+  background: var(--color-surface, #fff);
+  box-shadow: 0 12px 30px rgb(38 33 27 / 18%);
+  font-size: 0.9rem;
+}
+
+.delivered-toast button {
+  min-width: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted, #71766f);
+  cursor: pointer;
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
 .status {
   display: inline-block;
   padding: 0.25rem 0.55rem;

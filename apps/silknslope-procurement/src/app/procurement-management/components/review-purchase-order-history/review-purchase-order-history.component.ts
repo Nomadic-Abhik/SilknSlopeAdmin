@@ -16,7 +16,7 @@ import {
 export class ReviewPurchaseOrderHistoryComponent {
   @Input() orders: ProcurementRequest[] = [];
   @Input() pageNumber = 1;
-  @Input() pageSize = 5;
+  @Input() pageSize = 10;
   @Input() totalCount = 0;
   @Output() readonly paginationChange = new EventEmitter<ProcurementPaginationChange>();
 }

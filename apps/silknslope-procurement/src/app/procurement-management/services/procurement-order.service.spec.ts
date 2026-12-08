@@ -85,7 +85,7 @@ describe('ProcurementOrderService', () => {
     pastRequest.flush({ items: [], totalCount: 0 });
 
     expect(activeRequest.request.params.get('pageNumber')).toBe('1');
-    expect(activeRequest.request.params.get('pageSize')).toBe('5');
+    expect(activeRequest.request.params.get('pageSize')).toBe('10');
     expect(activeOrders).toEqual({
       orders: [{
         orderId: '6b0e70db6284cc4e7cb55dc3',

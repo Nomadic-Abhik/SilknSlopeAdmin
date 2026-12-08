@@ -13,7 +13,7 @@ export interface ProcurementPaginationChange {
 })
 export class ProcurementPaginationComponent {
   @Input() pageNumber = 1;
-  @Input() pageSize = 5;
+  @Input() pageSize = 10;
   @Input() totalCount = 0;
   @Output() readonly paginationChange = new EventEmitter<ProcurementPaginationChange>();
 

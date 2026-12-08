@@ -32,10 +32,10 @@ export class ProcurementManagementComponent implements OnInit {
   activeProcurementRequestsLoadError: string | null = null;
   pastProcurementRequestsLoadError: string | null = null;
   activePageNumber = 1;
-  activePageSize = 5;
+  activePageSize = 10;
   activeTotalCount = 0;
   pastPageNumber = 1;
-  pastPageSize = 5;
+  pastPageSize = 10;
   pastTotalCount = 0;
 
   private readonly activeApiRequests = signal<ProcurementRequest[]>([]);
