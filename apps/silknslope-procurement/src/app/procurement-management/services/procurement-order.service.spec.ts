@@ -81,31 +81,80 @@ describe('ProcurementOrderService', () => {
       CategoryName: 'Instant Coffee',
       ProcessName: 'Fridge Dried'
     };
-    activeRequest.flush([sampleOrder]);
-    pastRequest.flush([]);
+    activeRequest.flush({ items: [sampleOrder], totalCount: 1 });
+    pastRequest.flush({ items: [], totalCount: 0 });
 
-    expect(activeOrders).toEqual([{
-      orderId: '6b0e70db6284cc4e7cb55dc3',
-      persisted: true,
+    expect(activeRequest.request.params.get('pageNumber')).toBe('1');
+    expect(activeRequest.request.params.get('pageSize')).toBe('5');
+    expect(activeOrders).toEqual({
+      orders: [{
+        orderId: '6b0e70db6284cc4e7cb55dc3',
+        persisted: true,
+        supplierName: 'Millatte',
+        productCode: 'S&S-50FDA-100',
+        categoryCode: 'SLP-001',
+        categoryName: 'Instant Coffee',
+        processCode: 'S&SP-001',
+        processName: 'Fridge Dried',
+        productWeight: 50,
+        productQty: 10,
+        invoiceNo: 'Sublf2345',
+        status: 'Accounted & Closed',
+        orderDate: '2026-12-03',
+        deliveryDate: '2026-12-10',
+        price: 342,
+        delivery: 100,
+        tax: 17,
+        misc: 5,
+        totalProcurementCost: 3542
+      }],
+      totalCount: 1
+    });
+    expect(pastOrders).toEqual({ orders: [], totalCount: 0 });
+  });
+
+  it('maps a single procurement order returned without a page wrapper', () => {
+    let response: unknown;
+    service.getProcurementOrders('active').subscribe((page) => {
+      response = page;
+    });
+
+    const request = httpTestingController.expectOne((httpRequest) =>
+      httpRequest.url === 'http://localhost:5007/api/ProcurementMaster/procurement-orders' &&
+      httpRequest.params.get('currentState') === 'active'
+    );
+    request.flush({
+      _id: { $oid: '6b0e710a6284cc4e7cb55dc5' },
       supplierName: 'Millatte',
-      productCode: 'S&S-50FDA-100',
+      productCode: 'S&S-100FDA-100',
       categoryCode: 'SLP-001',
-      categoryName: 'Instant Coffee',
       processCode: 'S&SP-001',
-      processName: 'Fridge Dried',
-      productWeight: 50,
+      productWeight: 100,
       productQty: 10,
-      invoiceNo: 'Sublf2345',
-      status: 'Accounted & Closed',
-      orderDate: '2026-12-03',
-      deliveryDate: '2026-12-10',
-      price: 342,
+      invoiceNo: '',
+      status: 'Order Placed',
+      price: 440,
       delivery: 100,
-      tax: 17,
+      tax: 22,
       misc: 5,
-      totalProcurementCost: 3542
-    }]);
-    expect(pastOrders).toEqual([]);
+      orderDate: '',
+      deliveryDate: '',
+      CategoryName: 'Instant Coffee',
+      ProcessName: 'Fridge Dried',
+      StatusName: 'Order Placed'
+    });
+
+    expect(response).toEqual({
+      orders: [jasmine.objectContaining({
+        orderId: '6b0e710a6284cc4e7cb55dc5',
+        supplierName: 'Millatte',
+        productCode: 'S&S-100FDA-100',
+        status: 'Order Placed',
+        price: 440,
+        totalProcurementCost: 4527
+      })],
+      totalCount: 1
+    });
   });
 
   it('maps price from a camel-cased API field', () => {
@@ -118,7 +167,7 @@ describe('ProcurementOrderService', () => {
       httpRequest.url === 'http://localhost:5007/api/ProcurementMaster/procurement-orders' &&
       httpRequest.params.get('currentState') === 'active'
     );
-    request.flush([{
+    request.flush({ items: [{
       _id: '6b0e70db6284cc4e7cb55dc3',
       supplierName: 'Millatte',
       productCode: 'S&S-50FDA-100',
@@ -131,14 +180,34 @@ describe('ProcurementOrderService', () => {
       orderDate: '2026-12-03',
       deliveryDate: '',
       price: '342',
-      Delivery: 100,
+      Delivery: 100.105,
       Tax: 17,
       Misc: 5,
       CategoryName: 'Instant Coffee',
       ProcessName: 'Fridge Dried'
-    }]);
+    }], totalCount: 1 });
 
-    expect(orders).toEqual([jasmine.objectContaining({ price: 342 })]);
+    expect(orders).toEqual({
+      orders: [jasmine.objectContaining({ price: 342, totalProcurementCost: 3542.11 })],
+      totalCount: 1
+    });
+  });
+
+  it('requests the selected server page and page size', () => {
+    let response: unknown;
+    service.getProcurementOrders('past', 3, 20).subscribe((page) => {
+      response = page;
+    });
+
+    const request = httpTestingController.expectOne((httpRequest) =>
+      httpRequest.url === 'http://localhost:5007/api/ProcurementMaster/procurement-orders' &&
+      httpRequest.params.get('currentState') === 'past' &&
+      httpRequest.params.get('pageNumber') === '3' &&
+      httpRequest.params.get('pageSize') === '20'
+    );
+    request.flush({ items: [], totalCount: 42 });
+
+    expect(response).toEqual({ orders: [], totalCount: 42 });
   });
 
   it('submits a new purchase order to the procurement orders endpoint', () => {

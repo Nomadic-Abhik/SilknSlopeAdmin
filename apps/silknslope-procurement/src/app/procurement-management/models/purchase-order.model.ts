@@ -89,6 +89,11 @@ export interface ProcurementRequest {
   totalProcurementCost: number;
 }
 
+export interface ProcurementOrdersPage {
+  orders: ProcurementRequest[];
+  totalCount: number;
+}
+
 export interface UpdateProcurementOrderPayload {
   invoiceNo: string;
   status: string;

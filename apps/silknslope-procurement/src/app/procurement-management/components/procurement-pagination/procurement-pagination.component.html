@@ -1,0 +1,22 @@
+<nav class="pagination" aria-label="Purchase order pagination">
+  <p class="range" aria-live="polite">
+    Showing {{ firstItem }}-{{ lastItem }} of {{ totalCount }}
+  </p>
+  <div class="pagination-controls">
+    <label>
+      Rows per page
+      <select [value]="pageSize" (change)="onPageSizeChange($event)">
+        @for (option of pageSizeOptions; track option) {
+          <option [value]="option">{{ option }}</option>
+        }
+      </select>
+    </label>
+    <button type="button" [disabled]="pageNumber <= 1" (click)="setPage(pageNumber - 1)">
+      Previous
+    </button>
+    <span class="page-info" aria-live="polite">Page {{ pageNumber }} of {{ totalPages }}</span>
+    <button type="button" [disabled]="pageNumber >= totalPages" (click)="setPage(pageNumber + 1)">
+      Next
+    </button>
+  </div>
+</nav>

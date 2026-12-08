@@ -3,6 +3,7 @@ import { Injectable, isDevMode } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import {
   PurchaseOrderDetails,
+  ProcurementOrdersPage,
   ProcurementRequest,
   UpdateProcurementOrderPayload
 } from '../models/purchase-order.model';
@@ -46,10 +47,17 @@ export class ProcurementOrderService {
     );
   }
 
-  getProcurementOrders(currentState: ProcurementRequestState): Observable<ProcurementRequest[]> {
-    const params = new HttpParams().set('currentState', currentState);
+  getProcurementOrders(
+    currentState: ProcurementRequestState,
+    pageNumber = 1,
+    pageSize = 5
+  ): Observable<ProcurementOrdersPage> {
+    const params = new HttpParams()
+      .set('currentState', currentState)
+      .set('pageNumber', pageNumber)
+      .set('pageSize', pageSize);
     return this.http.get<unknown>(`${getProcurementMasterUrl()}/procurement-orders`, { params }).pipe(
-      map((response) => this.mapOrders(response))
+      map((response) => this.mapOrdersPage(response))
     );
   }
 
@@ -93,6 +101,35 @@ export class ProcurementOrderService {
     return response.map((item, index) => this.mapOrder(item, index));
   }
 
+  private mapOrdersPage(response: unknown): ProcurementOrdersPage {
+    if (Array.isArray(response)) {
+      const orders = this.mapOrders(response);
+      return { orders, totalCount: orders.length };
+    }
+
+    if (!response || typeof response !== 'object') {
+      throw new Error('Procurement orders API returned an invalid page.');
+    }
+
+    const page = response as Record<string, unknown>;
+    if (!('items' in page) && !('totalCount' in page)) {
+      return {
+        orders: [this.mapOrder(page, 0)],
+        totalCount: 1
+      };
+    }
+
+    const totalCount = page['totalCount'];
+    if (typeof totalCount !== 'number' || !Number.isInteger(totalCount) || totalCount < 0) {
+      throw new Error('Procurement orders API returned an invalid total count.');
+    }
+
+    return {
+      orders: this.mapOrders(page['items']),
+      totalCount
+    };
+  }
+
   private mapOrder(value: unknown, index: number): ProcurementRequest {
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
       throw new Error(`Procurement orders API returned an invalid order at item ${index + 1}.`);
@@ -110,6 +147,7 @@ export class ProcurementOrderService {
     const delivery = this.getNumber('delivery charge', dto['delivery'] ?? dto['Delivery']);
     const tax = this.getNumber('tax', dto['tax'] ?? dto['Tax']);
     const misc = this.getNumber('miscellaneous charge', dto['misc'] ?? dto['Misc']);
+    const totalProcurementCost = price * productQty + delivery + tax + misc;
 
     return {
       orderId,
@@ -130,7 +168,7 @@ export class ProcurementOrderService {
       delivery,
       tax,
       misc,
-      totalProcurementCost: price * productQty + delivery + tax + misc
+      totalProcurementCost: Math.round((totalProcurementCost + Number.EPSILON) * 100) / 100
     };
   }
 

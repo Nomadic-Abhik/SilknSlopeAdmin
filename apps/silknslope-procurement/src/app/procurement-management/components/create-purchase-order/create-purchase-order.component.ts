@@ -179,10 +179,11 @@ export class CreatePurchaseOrderComponent implements OnChanges {
 
   get totalProcurementCost(): number {
     const { price, quantity, deliveryMiscCharge, totalTax, miscCharge } = this.purchaseOrderForm.getRawValue();
-    return Number(price) * Number(quantity) +
+    const total = Number(price) * Number(quantity) +
       Number(deliveryMiscCharge) +
       Number(totalTax) +
       Number(miscCharge);
+    return Math.round((total + Number.EPSILON) * 100) / 100;
   }
 
   selectProductCode(productCode: string): void {

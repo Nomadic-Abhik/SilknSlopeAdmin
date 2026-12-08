@@ -5,7 +5,7 @@
       <h2 id="review-purchase-order-title">Review purchase orders</h2>
       <p class="panel-description">Review the purchase orders created for suppliers.</p>
     </div>
-    <span class="order-count">{{ orders.length }}</span>
+    <span class="order-count">{{ totalCount }}</span>
   </header>
 
   <div class="table-wrap">
@@ -62,4 +62,9 @@
       </tbody>
     </table>
   </div>
+  <procurement-pagination
+    [pageNumber]="pageNumber"
+    [pageSize]="pageSize"
+    [totalCount]="totalCount"
+    (paginationChange)="paginationChange.emit($event)" />
 </section>

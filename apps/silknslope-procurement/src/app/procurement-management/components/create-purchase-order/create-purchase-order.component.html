@@ -158,7 +158,7 @@
 
     <div class="total-cost">
       <label for="totalProcurementCost">Total Procurement Cost (INR)</label>
-      <input id="totalProcurementCost" type="number" [value]="totalProcurementCost" readonly />
+      <input id="totalProcurementCost" type="number" step="0.01" [value]="totalProcurementCost.toFixed(2)" readonly />
       <small>Price × quantity + delivery &amp; misc charge + total tax + misc charge</small>
     </div>
 

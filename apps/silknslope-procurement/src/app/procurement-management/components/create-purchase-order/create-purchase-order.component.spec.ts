@@ -24,9 +24,19 @@ describe('CreatePurchaseOrderComponent', () => {
     });
 
     expect(component.totalProcurementCost).toBe(38);
+
+    component.purchaseOrderForm.patchValue({
+      price: 10.105,
+      quantity: 3,
+      deliveryMiscCharge: 0.01,
+      totalTax: 0.01,
+      miscCharge: 0.01
+    });
+
+    expect(component.totalProcurementCost).toBe(30.35);
   });
 
-  it('emits the selected procurement status and resets the status field', async () => {
+  it('keeps entered data until the create request succeeds', async () => {
     await TestBed.configureTestingModule({
       imports: [CreatePurchaseOrderComponent],
       providers: [{
@@ -60,6 +70,11 @@ describe('CreatePurchaseOrderComponent', () => {
     component.createPurchaseOrder();
 
     expect(emitted).toHaveBeenCalledWith(jasmine.objectContaining({ status: 'In-Transit' }));
+    expect(component.purchaseOrderForm.controls.status.value).toBe('In-Transit');
+
+    fixture.componentRef.setInput('createSuccessVersion', 1);
+    fixture.detectChanges();
+
     expect(component.purchaseOrderForm.controls.status.value).toBe('');
   });
 

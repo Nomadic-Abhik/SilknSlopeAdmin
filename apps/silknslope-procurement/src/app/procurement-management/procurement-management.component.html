@@ -29,11 +29,20 @@
       }
       <procurement-review-purchase-order
         [orders]="activeRequests()"
-        (requestSelected)="selectRequestForUpdate($event)" />
+        [pageNumber]="activePageNumber"
+        [pageSize]="activePageSize"
+        [totalCount]="activeTotalCount"
+        (requestSelected)="selectRequestForUpdate($event)"
+        (paginationChange)="activePaginationChanged($event)" />
       @if (pastProcurementRequestsLoadError) {
         <p class="field-error" role="alert">{{ pastProcurementRequestsLoadError }}</p>
       }
-      <procurement-review-purchase-order-history [orders]="pastRequests()" />
+      <procurement-review-purchase-order-history
+        [orders]="pastRequests()"
+        [pageNumber]="pastPageNumber"
+        [pageSize]="pastPageSize"
+        [totalCount]="pastTotalCount"
+        (paginationChange)="pastPaginationChanged($event)" />
     </div>
   </div>
 </main>

@@ -1,12 +1,14 @@
-import { Component, OnInit, computed, signal } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { CreatePurchaseOrderComponent } from './components/create-purchase-order/create-purchase-order.component';
 import { ReviewPurchaseOrderComponent } from './components/review-purchase-order/review-purchase-order.component';
 import { ReviewPurchaseOrderHistoryComponent } from './components/review-purchase-order-history/review-purchase-order-history.component';
 import {
+  ProcurementOrdersPage,
   ProcurementRequest,
   PurchaseOrderDetails,
   UpdateProcurementOrderPayload
 } from './models/purchase-order.model';
+import { ProcurementPaginationChange } from './components/procurement-pagination/procurement-pagination.component';
 import { ProductMasterService } from './services/product-master.service';
 import { ProcurementOrderService } from './services/procurement-order.service';
 import { SupplierMasterService } from './services/supplier-master.service';
@@ -35,16 +37,19 @@ export class ProcurementManagementComponent implements OnInit {
   purchaseOrderCreatePending = false;
   purchaseOrderCreateSuccessVersion = 0;
   purchaseOrderUpdateError: string | null = null;
+  activePageNumber = 1;
+  activePageSize = 5;
+  activeTotalCount = 0;
+  pastPageNumber = 1;
+  pastPageSize = 5;
+  pastTotalCount = 0;
 
   private readonly activeApiRequests = signal<ProcurementRequest[]>([]);
-  private readonly locallyCreatedRequests = signal<ProcurementRequest[]>([]);
   readonly requestToEdit = signal<ProcurementRequest | null>(null);
-  readonly activeRequests = computed(() => [
-    ...this.locallyCreatedRequests(),
-    ...this.activeApiRequests()
-  ]);
+  readonly activeRequests = this.activeApiRequests.asReadonly();
   readonly pastRequests = signal<ProcurementRequest[]>([]);
-  private orderSequence = 0;
+  private activeLoadId = 0;
+  private pastLoadId = 0;
 
   constructor(
     private readonly productMasterService: ProductMasterService,
@@ -122,6 +127,7 @@ export class ProcurementManagementComponent implements OnInit {
       next: () => {
         this.purchaseOrderCreatePending = false;
         this.purchaseOrderCreateSuccessVersion += 1;
+        this.activePageNumber = 1;
         this.loadProcurementRequests();
       },
       error: (error: unknown) => {
@@ -133,29 +139,99 @@ export class ProcurementManagementComponent implements OnInit {
   }
 
   private loadProcurementRequests(): void {
-    this.activeProcurementRequestsLoadError = null;
-    this.pastProcurementRequestsLoadError = null;
+    this.loadActiveProcurementRequests();
+    this.loadPastProcurementRequests();
+  }
 
-    this.procurementOrderService.getProcurementOrders('active').subscribe({
-      next: (orders) => {
-        this.activeApiRequests.set(orders);
+  activePaginationChanged(change: ProcurementPaginationChange): void {
+    this.activePageNumber = change.pageNumber;
+    this.activePageSize = change.pageSize;
+    this.loadActiveProcurementRequests();
+  }
+
+  pastPaginationChanged(change: ProcurementPaginationChange): void {
+    this.pastPageNumber = change.pageNumber;
+    this.pastPageSize = change.pageSize;
+    this.loadPastProcurementRequests();
+  }
+
+  private loadActiveProcurementRequests(): void {
+    this.activeProcurementRequestsLoadError = null;
+    const loadId = ++this.activeLoadId;
+
+    this.procurementOrderService.getProcurementOrders(
+      'active',
+      this.activePageNumber,
+      this.activePageSize
+    ).subscribe({
+      next: (page) => {
+        if (loadId !== this.activeLoadId) {
+          return;
+        }
+
+        const lastPage = this.getLastPage(page, this.activePageSize);
+        if (this.activePageNumber > lastPage) {
+          this.activePageNumber = lastPage;
+          this.loadActiveProcurementRequests();
+          return;
+        }
+
+        this.setActivePage(page);
         this.activeProcurementRequestsLoadError = null;
       },
       error: (error: unknown) => {
+        if (loadId !== this.activeLoadId) {
+          return;
+        }
+
         console.error('Unable to load active procurement requests.', error);
         this.activeProcurementRequestsLoadError = 'Unable to load active procurement requests.';
       }
     });
+  }
 
-    this.procurementOrderService.getProcurementOrders('past').subscribe({
-      next: (orders) => {
-        this.pastRequests.set(orders);
+  private loadPastProcurementRequests(): void {
+    this.pastProcurementRequestsLoadError = null;
+    const loadId = ++this.pastLoadId;
+
+    this.procurementOrderService.getProcurementOrders(
+      'past',
+      this.pastPageNumber,
+      this.pastPageSize
+    ).subscribe({
+      next: (page) => {
+        if (loadId !== this.pastLoadId) {
+          return;
+        }
+
+        const lastPage = this.getLastPage(page, this.pastPageSize);
+        if (this.pastPageNumber > lastPage) {
+          this.pastPageNumber = lastPage;
+          this.loadPastProcurementRequests();
+          return;
+        }
+
+        this.pastRequests.set(page.orders);
+        this.pastTotalCount = page.totalCount;
         this.pastProcurementRequestsLoadError = null;
       },
       error: (error: unknown) => {
+        if (loadId !== this.pastLoadId) {
+          return;
+        }
+
         console.error('Unable to load past procurement requests.', error);
         this.pastProcurementRequestsLoadError = 'Unable to load past procurement requests.';
       }
     });
+  }
+
+  private setActivePage(page: ProcurementOrdersPage): void {
+    this.activeApiRequests.set(page.orders);
+    this.activeTotalCount = page.totalCount;
+  }
+
+  private getLastPage(page: ProcurementOrdersPage, pageSize: number): number {
+    return Math.max(1, Math.ceil(page.totalCount / pageSize));
   }
 }
