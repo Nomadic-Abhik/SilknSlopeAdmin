@@ -212,7 +212,7 @@ describe('ProcurementOrderService', () => {
 
   it('submits a new purchase order to the procurement orders endpoint', () => {
     const order = {
-      inventoryRef: '081226+100',
+      inventoryRef: 81326,
       supplier: 'Millatte',
       process: 'S&SP-001',
       processName: 'Fridge Dried',
@@ -240,7 +240,7 @@ describe('ProcurementOrderService', () => {
     );
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({
-      inventoryRef: '081226+100',
+      inventoryRef: 81326,
       supplierName: 'Millatte',
       productCode: 'S&S-50FDA-100',
       categoryCode: 'SLP-001',

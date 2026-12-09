@@ -86,7 +86,7 @@ describe('CreatePurchaseOrderComponent', () => {
 
     expect(procurementOrderService.createProcurementOrder).toHaveBeenCalledWith(
       jasmine.objectContaining({
-        inventoryRef: '081226+100',
+        inventoryRef: 81326,
         supplier: 'SunBlessed',
         status: 'In-Transit',
         totalProcurementCost: 10

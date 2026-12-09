@@ -25,7 +25,7 @@ export interface ProcurementStatusMasterItem {
 }
 
 export interface PurchaseOrderDetails {
-  inventoryRef: string;
+  inventoryRef: number;
   supplier: string;
   process: string;
   processName: string;

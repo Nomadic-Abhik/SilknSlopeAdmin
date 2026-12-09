@@ -334,9 +334,9 @@ export class CreatePurchaseOrderComponent implements OnChanges, OnDestroy {
     return localDate.toISOString().slice(0, 10);
   }
 
-  private createInventoryRef(orderDate: string): string {
+  private createInventoryRef(orderDate: string): number {
     const [year, month, day] = orderDate.split('-');
-    return `${day}${month}${year.slice(-2)}+100`;
+    return Number(`${day}${month}${year.slice(-2)}`) + 100;
   }
 
   private isDeliveredStatus(status: string): boolean {
