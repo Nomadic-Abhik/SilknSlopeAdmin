@@ -52,6 +52,8 @@ describe('AddProductComponent', () => {
       categoryCode: 'CAT-001',
       CategoryName: 'Instant Coffee'
     }]);
+    expect(fixture.componentInstance.selectedProduct).toBeNull();
+
     activeOrdersRequest.flush({
       items: [
         { productCode: 'FDA-100', productQty: 7, status: 'Delivered', statusCode: 4 },
