@@ -36,6 +36,12 @@ describe('AddProductComponent', () => {
     const productDetailsRequest = httpTestingController.expectOne(
       'http://localhost:5007/api/ProductMaster/FDA-100'
     );
+    const activeOrdersRequest = httpTestingController.expectOne((request) =>
+      request.url === 'http://localhost:5296/api/ProcurementMaster/procurement-orders' &&
+      request.params.get('currentState') === 'active' &&
+      request.params.get('pageNumber') === '1' &&
+      request.params.get('pageSize') === '50'
+    );
     productDetailsRequest.flush([{
       productCode: 'FDA-100',
       productName: 'Silk & Slope Gold',
@@ -46,6 +52,16 @@ describe('AddProductComponent', () => {
       categoryCode: 'CAT-001',
       CategoryName: 'Instant Coffee'
     }]);
+    activeOrdersRequest.flush({
+      items: [
+        { productCode: 'FDA-100', productQty: 7, status: 'Delivered', statusCode: 4 },
+        { productCode: 'FDA-100', productQty: 20, status: 'In-Transit', statusCode: 2 },
+        { productCode: 'FDA-100', productQty: 30, status: 'Delivered', statusCode: 3 },
+        { productCode: 'OTHER-100', productQty: 99, status: 'Delivered', statusCode: 4 },
+        { productCode: 'FDA-100', productQty: 5, status: 'Delivered', statusCode: 4 }
+      ],
+      totalCount: 5
+    });
     fixture.detectChanges();
 
     const inputValue = (selector: string): string =>
@@ -55,5 +71,12 @@ describe('AddProductComponent', () => {
     expect(inputValue('#process')).toBe('Fridge Dried');
     expect(inputValue('#productCategory')).toBe('Instant Coffee');
     expect(inputValue('#productWeight')).toBe('50');
+    expect(inputValue('#newArrival')).toBe('12');
+    expect(fixture.nativeElement.querySelector('label[for="newArrival"]').textContent).toContain('New Arrival');
+
+    const newArrivalInput = fixture.nativeElement.querySelector('#newArrival') as HTMLInputElement;
+    newArrivalInput.value = '15';
+    newArrivalInput.dispatchEvent(new Event('input'));
+    expect(fixture.componentInstance.newArrivalQuantity).toBe(15);
   });
 });

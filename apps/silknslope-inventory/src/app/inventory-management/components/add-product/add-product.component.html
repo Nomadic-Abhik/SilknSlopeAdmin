@@ -52,10 +52,20 @@
           readonly />
       </div>
       <div>
-        <label for="quantity">Quantity</label>
-        <input id="quantity" type="number" min="1" step="1" placeholder="0" />
+        <label for="newArrival">New Arrival</label>
+        <input
+          id="newArrival"
+          type="number"
+          min="0"
+          step="1"
+          placeholder="0"
+          [value]="newArrivalQuantity ?? ''"
+          [disabled]="isLoadingNewArrival"
+          (input)="updateNewArrivalQuantity($event)" />
       </div>
     </div>
+    <p *ngIf="isLoadingNewArrival" class="field-message" role="status">Loading delivered order quantity...</p>
+    <p *ngIf="newArrivalLoadError" class="field-message field-error" role="alert">{{ newArrivalLoadError }}</p>
 
     <div class="form-row">
       <div>
