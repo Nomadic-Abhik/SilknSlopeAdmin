@@ -1,88 +1,70 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { Component, OnInit } from '@angular/core';
 
-import { CategoryMasterItem, InventoryRecord, ProcessMasterItem, ProductMasterItem } from '../../inventory.models';
+import { ProductMasterItem } from '../../inventory.models';
+import { ProductMasterService } from '../../services/product-master.service';
 
 @Component({
-    selector: 'app-add-product',
-    templateUrl: './add-product.component.html',
-    styleUrls: ['./add-product.component.scss'],
-    standalone: false
+  selector: 'app-add-product',
+  templateUrl: './add-product.component.html',
+  styleUrls: ['./add-product.component.scss'],
+  standalone: false
 })
-export class AddProductComponent {
-  @Input() productMasterList: ProductMasterItem[] = [];
-  @Input() productNameMasterList: string[] = [];
-  @Input() productCodeMasterList: string[] = [];
-  @Input() processMasterList: ProcessMasterItem[] = [];
-  @Input() categoryMasterList: CategoryMasterItem[] = [];
-  @Output() add = new EventEmitter<InventoryRecord>();
+export class AddProductComponent implements OnInit {
+  productCodes: string[] = [];
+  selectedProductCode = '';
+  selectedProduct: ProductMasterItem | null = null;
+  isLoadingProductCodes = true;
+  isLoadingProductDetails = false;
+  productCodeLoadError: string | null = null;
+  productDetailsLoadError: string | null = null;
+  private productDetailsRequestId = 0;
 
-  readonly inventoryForm = new FormGroup({
-    process: new FormControl('', { validators: [Validators.required], nonNullable: true }),
-    productName: new FormControl('', { validators: [Validators.required], nonNullable: true }),
-    productCode: new FormControl('', { validators: [Validators.required], nonNullable: true }),
-    productCategory: new FormControl('', { validators: [Validators.required], nonNullable: true }),
-    productWeight: new FormControl(0, { validators: [Validators.required, Validators.min(1)], nonNullable: true }),
-    quantity: new FormControl(1, { validators: [Validators.required, Validators.min(1)], nonNullable: true }),
-    mrp: new FormControl(0, { validators: [Validators.required, Validators.min(0.01)], nonNullable: true }),
-    currentDiscount: new FormControl(0, {
-      validators: [Validators.required, Validators.min(0), Validators.max(100)],
-      nonNullable: true
-    })
-  });
+  constructor(private readonly productMasterService: ProductMasterService) {}
 
-  constructor() {
-    this.inventoryForm.controls.productName.disable();
-    this.inventoryForm.controls.productCategory.disable();
-    this.inventoryForm.controls.process.disable();
+  ngOnInit(): void {
+    this.productMasterService.getProductCodes().subscribe({
+      next: (productCodes) => {
+        this.productCodes = productCodes;
+        this.isLoadingProductCodes = false;
+      },
+      error: (error: unknown) => {
+        console.error('Unable to load inventory product codes.', error);
+        this.productCodeLoadError = 'Unable to load product codes. Refresh the page to try again.';
+        this.isLoadingProductCodes = false;
+      }
+    });
   }
 
   selectProductCode(productCode: string): void {
-    const product = this.productMasterList.find((item) => item.code === productCode);
-    if (!product) {
+    this.selectedProductCode = productCode;
+    this.selectedProduct = null;
+    this.productDetailsLoadError = null;
+    const requestId = ++this.productDetailsRequestId;
+
+    if (!productCode) {
+      this.isLoadingProductDetails = false;
       return;
     }
 
-    const category = this.categoryMasterList.find((item) => item.code === product.categoryCode);
-    const process = this.processMasterList.find((item) => item.code === product.processCode);
-    this.inventoryForm.patchValue({
-      productName: product.name,
-      productCategory: category?.name ?? '',
-      process: process?.name ?? ''
+    this.isLoadingProductDetails = true;
+    this.productMasterService.getProductByCode(productCode).subscribe({
+      next: (product) => {
+        if (requestId !== this.productDetailsRequestId) {
+          return;
+        }
+
+        this.selectedProduct = product;
+        this.isLoadingProductDetails = false;
+      },
+      error: (error: unknown) => {
+        if (requestId !== this.productDetailsRequestId) {
+          return;
+        }
+
+        console.error(`Unable to load inventory product details for "${productCode}".`, error);
+        this.productDetailsLoadError = 'Unable to load the selected product details.';
+        this.isLoadingProductDetails = false;
+      }
     });
   }
-
-  addInventory(): void {
-    if (this.inventoryForm.invalid) {
-      this.inventoryForm.markAllAsTouched();
-      return;
-    }
-
-    const value = this.inventoryForm.getRawValue();
-    this.add.emit({
-      process: value.process,
-      productCode: value.productCode,
-      productName: value.productName,
-      productCategory: value.productCategory,
-      productWeight: Number(value.productWeight),
-      quantity: Number(value.quantity),
-      mrp: Number(value.mrp),
-      currentDiscount: Number(value.currentDiscount)
-    });
-    this.resetForm();
-  }
-
-  private resetForm(): void {
-    this.inventoryForm.reset({
-      process: '',
-      productName: '',
-      productCode: '',
-      productCategory: '',
-      productWeight: 0,
-      quantity: 1,
-      mrp: 0,
-      currentDiscount: 0
-    });
-  }
-
 }

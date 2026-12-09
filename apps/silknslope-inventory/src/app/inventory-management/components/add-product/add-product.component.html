@@ -1,69 +1,73 @@
-<aside class="entry-panel">
-  <div class="panel-heading">
-    <span class="step-mark">01</span>
+<section class="entry-panel" aria-labelledby="inventory-form-title">
+  <header class="panel-header">
     <div>
-      <h2>Add inventory</h2>
-      <p>Enter product and batch details</p>
+      <p class="eyebrow">Inventory entry</p>
+      <h2 id="inventory-form-title">Create or update inventory</h2>
+      <p class="panel-description">Add a stock batch or edit an existing inventory record.</p>
     </div>
-  </div>
+    <span class="step-number" aria-hidden="true">01</span>
+  </header>
 
-  <form [formGroup]="inventoryForm" (ngSubmit)="addInventory()" novalidate>
-    <div class="field-group">
-      <label for="productCode">Product code</label>
-      <select id="productCode" formControlName="productCode"
-        (change)="selectProductCode($any($event.target).value)">
-        <option value="" disabled>Select code</option>
-        <option *ngFor="let productCode of productCodeMasterList" [value]="productCode">{{ productCode }}</option>
-      </select>
-    </div>
+  <form novalidate>
+    <label for="productCode">Product code</label>
+    <select
+      #productCodeSelect
+      id="productCode"
+      [value]="selectedProductCode"
+      [disabled]="isLoadingProductCodes || !!productCodeLoadError"
+      (change)="selectProductCode(productCodeSelect.value)">
+      <option value="" disabled>
+        {{ isLoadingProductCodes ? 'Loading product codes...' : 'Select product code' }}
+      </option>
+      <option *ngFor="let productCode of productCodes" [value]="productCode">{{ productCode }}</option>
+    </select>
+    <p *ngIf="productCodeLoadError" class="field-message field-error" role="alert">{{ productCodeLoadError }}</p>
 
-    <div class="field-group">
-      <label for="process">Process</label>
-      <select id="process" formControlName="process" aria-label="Process selected from product master">
-        <option value="" disabled>Select process</option>
-        <option *ngFor="let process of processMasterList" [value]="process.name">{{ process.name }}</option>
-      </select>
-    </div>
+    <label for="productName">Product name</label>
+    <input id="productName" type="text" placeholder="Product name" [value]="selectedProduct?.name ?? ''" readonly />
 
-    <div class="field-group">
-      <label for="productCategory">Category</label>
-      <select id="productCategory" formControlName="productCategory" aria-label="Category selected from product master">
-        <option value="" disabled>Select category</option>
-        <option *ngFor="let category of categoryMasterList" [value]="category.name">{{ category.name }}</option>
-      </select>
-    </div>
-
-    <div class="field-group">
-      <label for="productName">Product name</label>
-      <select id="productName" formControlName="productName" aria-label="Product name selected from product master">
-        <option value="" disabled>Select product</option>
-        <option *ngFor="let productName of productNameMasterList" [value]="productName">{{ productName }}</option>
-      </select>
-      <small class="field-error" *ngIf="inventoryForm.controls.productName.touched && inventoryForm.controls.productName.invalid">Choose a product.</small>
-    </div>
-
-    <div class="field-row">
-      <div class="field-group">
-        <label for="productWeight">Product weight <span>(g)</span></label>
-        <div class="input-suffix"><input id="productWeight" type="number" min="1" step="1" formControlName="productWeight" placeholder="0"><span>g</span></div>
+    <div class="form-row">
+      <div>
+        <label for="process">Process</label>
+        <input id="process" type="text" placeholder="Process" [value]="selectedProduct?.processName ?? ''" readonly />
       </div>
-      <div class="field-group">
-        <label for="quantity">Product quantity</label>
-        <input id="quantity" type="number" min="1" step="1" formControlName="quantity" placeholder="0">
+      <div>
+        <label for="productCategory">Category</label>
+        <input id="productCategory" type="text" placeholder="Category" [value]="selectedProduct?.categoryName ?? ''" readonly />
       </div>
     </div>
+    <p *ngIf="isLoadingProductDetails" class="field-message" role="status">Loading product details...</p>
+    <p *ngIf="productDetailsLoadError" class="field-message field-error" role="alert">{{ productDetailsLoadError }}</p>
 
-    <div class="field-row">
-      <div class="field-group">
-        <label for="mrp">MRP <span>(INR)</span></label>
-        <div class="input-prefix"><span>₹</span><input id="mrp" type="number" min="0.01" step="0.01" formControlName="mrp" placeholder="0.00"></div>
+    <div class="form-row">
+      <div>
+        <label for="productWeight">Product weight (g)</label>
+        <input
+          id="productWeight"
+          type="number"
+          min="1"
+          step="1"
+          placeholder="0"
+          [value]="selectedProduct?.productWeight ?? ''"
+          readonly />
       </div>
-      <div class="field-group">
-        <label for="currentDiscount">Current discount <span>(%)</span></label>
-        <div class="input-suffix"><input id="currentDiscount" type="number" min="0" max="100" step="0.01" formControlName="currentDiscount" placeholder="0"><span>%</span></div>
+      <div>
+        <label for="quantity">Quantity</label>
+        <input id="quantity" type="number" min="1" step="1" placeholder="0" />
       </div>
     </div>
 
-    <button class="submit-button" type="submit"><span aria-hidden="true">+</span> Add to inventory</button>
+    <div class="form-row">
+      <div>
+        <label for="mrp">MRP (INR)</label>
+        <input id="mrp" type="number" min="0.01" step="0.01" placeholder="0.00" />
+      </div>
+      <div>
+        <label for="batchNumber">Batch number</label>
+        <input id="batchNumber" type="text" placeholder="Enter batch number" />
+      </div>
+    </div>
+
+    <button class="save-button" type="button">Save inventory</button>
   </form>
-</aside>
+</section>

@@ -1,6 +1,5 @@
 import { CommonModule } from '@angular/common';
 import { NgModule } from '@angular/core';
-import { ReactiveFormsModule } from '@angular/forms';
 
 import { InventoryManagementRoutingModule } from './inventory-management-routing.module';
 import { InventoryManagementComponent } from './inventory-management.component';
@@ -15,7 +14,6 @@ import { ReviewInventoryComponent } from './components/review-inventory/review-i
   ],
   imports: [
     CommonModule,
-    ReactiveFormsModule,
     InventoryManagementRoutingModule
   ]
 })

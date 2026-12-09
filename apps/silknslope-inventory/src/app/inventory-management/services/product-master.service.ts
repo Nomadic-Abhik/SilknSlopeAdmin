@@ -1,0 +1,88 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { map, Observable } from 'rxjs';
+
+import { ProductMasterItem } from '../inventory.models';
+import { getApiBaseUrl } from './api-base-url';
+
+interface ProductCodeDto {
+  productCode: string;
+}
+
+interface ProductByCodeDto extends ProductCodeDto {
+  productName: string;
+  HSNCode: string;
+  productWeight: number | string;
+  processCode: string;
+  ProcessName: string;
+  categoryCode: string;
+  CategoryName: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class ProductMasterService {
+  private readonly productMasterUrl = `${getApiBaseUrl()}/ProductMaster`;
+
+  constructor(private readonly http: HttpClient) {}
+
+  getProductCodes(): Observable<string[]> {
+    return this.http.get<ProductCodeDto[] | ProductCodeDto>(
+      `${this.productMasterUrl}/procurement/products`
+    ).pipe(
+      map((products) => {
+        if (!products || typeof products !== 'object') {
+          throw new Error('Product master API returned an invalid product list.');
+        }
+
+        const productList = Array.isArray(products) ? products : [products];
+        return productList.map((product, index) => {
+          const productCode = product?.productCode;
+          if (typeof productCode !== 'string' || !productCode.trim()) {
+            throw new Error(`Product master API returned an invalid product code at item ${index + 1}.`);
+          }
+
+          return productCode.trim();
+        });
+      })
+    );
+  }
+
+  getProductByCode(productCode: string): Observable<ProductMasterItem> {
+    return this.http.get<ProductByCodeDto[]>(
+      `${this.productMasterUrl}/${encodeURIComponent(productCode)}`
+    ).pipe(
+      map((products) => {
+        if (!Array.isArray(products) || products.length === 0) {
+          throw new Error(`Product master API returned no product for code "${productCode}".`);
+        }
+
+        const dto = products[0];
+        const code = this.getRequiredText('product code', dto.productCode);
+        const productWeight = Number(dto.productWeight);
+
+        if (!Number.isFinite(productWeight) || productWeight <= 0) {
+          throw new Error(`Product "${code}" has an invalid or missing weight.`);
+        }
+
+        return {
+          code,
+          name: this.getRequiredText('product name', dto.productName),
+          categoryCode: this.getRequiredText('category code', dto.categoryCode),
+          categoryName: this.getRequiredText('category name', dto.CategoryName),
+          processCode: this.getRequiredText('process code', dto.processCode),
+          processName: this.getRequiredText('process name', dto.ProcessName),
+          productWeight
+        };
+      })
+    );
+  }
+
+  private getRequiredText(field: string, ...values: Array<string | undefined>): string {
+    const value = values.find((candidate) => typeof candidate === 'string' && candidate.trim());
+    if (!value) {
+      throw new Error(`Product master API returned a product with a missing ${field}.`);
+    }
+
+    return value.trim();
+  }
+}

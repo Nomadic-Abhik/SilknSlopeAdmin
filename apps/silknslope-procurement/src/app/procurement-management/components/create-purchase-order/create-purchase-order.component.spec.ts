@@ -74,6 +74,7 @@ describe('CreatePurchaseOrderComponent', () => {
       productWeight: 10,
       quantity: 1,
       status: 'In-Transit',
+      orderDate: '2026-12-08',
       deliveryDate: '2026-12-10',
       price: 10,
       deliveryCharge: 0,
@@ -85,6 +86,7 @@ describe('CreatePurchaseOrderComponent', () => {
 
     expect(procurementOrderService.createProcurementOrder).toHaveBeenCalledWith(
       jasmine.objectContaining({
+        inventoryRef: '081226+100',
         supplier: 'SunBlessed',
         status: 'In-Transit',
         totalProcurementCost: 10

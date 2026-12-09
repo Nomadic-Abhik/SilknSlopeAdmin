@@ -1,25 +1,15 @@
 <section class="inventory-page">
-  <header class="page-heading">
+  <header class="page-header">
     <div>
-      <span class="eyebrow">WAREHOUSE</span>
+      <p class="eyebrow">SilknSlope Admin / Inventory</p>
       <h1>Inventory Management</h1>
-      <p>Record incoming batches and keep product stock in view.</p>
+      <p class="page-description">Create inventory batches and review product stock levels.</p>
     </div>
-    <div class="stock-summary" aria-live="polite">
-      <span class="summary-label">Tracked batches</span>
-      <strong>{{ inventoryRecords.length }}</strong>
-    </div>
+    <span class="page-badge">Inventory</span>
   </header>
 
   <div class="inventory-layout">
-    <app-add-product
-      [productMasterList]="productMasterList"
-      [productNameMasterList]="productNameMasterList"
-      [productCodeMasterList]="productCodeMasterList"
-      [processMasterList]="processMasterList"
-      [categoryMasterList]="categoryMasterList"
-      (add)="addInventory($event)">
-    </app-add-product>
-    <app-review-inventory [inventoryRecords]="inventoryRecords" (remove)="removeInventory($event)"></app-review-inventory>
+    <app-add-product></app-add-product>
+    <app-review-inventory></app-review-inventory>
   </div>
 </section>

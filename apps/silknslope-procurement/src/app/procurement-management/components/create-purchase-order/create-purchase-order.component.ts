@@ -278,6 +278,7 @@ export class CreatePurchaseOrderComponent implements OnChanges, OnDestroy {
 
     const order: PurchaseOrderDetails = {
       ...value,
+      inventoryRef: this.createInventoryRef(value.orderDate),
       processName,
       categoryName,
       invoiceNo: value.invoiceNo,
@@ -331,6 +332,11 @@ export class CreatePurchaseOrderComponent implements OnChanges, OnDestroy {
     const now = new Date();
     const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
     return localDate.toISOString().slice(0, 10);
+  }
+
+  private createInventoryRef(orderDate: string): string {
+    const [year, month, day] = orderDate.split('-');
+    return `${day}${month}${year.slice(-2)}+100`;
   }
 
   private isDeliveredStatus(status: string): boolean {

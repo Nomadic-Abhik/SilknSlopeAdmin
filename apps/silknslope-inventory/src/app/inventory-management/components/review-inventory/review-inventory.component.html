@@ -1,44 +1,167 @@
-<section class="stock-panel" aria-labelledby="stock-heading">
-  <div class="panel-heading">
-    <span class="step-mark">02</span>
-    <div>
-      <h2 id="stock-heading">Stock register</h2>
-      <p>{{ inventoryRecords.length }} {{ inventoryRecords.length === 1 ? 'item' : 'items' }} recorded</p>
-    </div>
-  </div>
+<div class="inventory-sections">
+  <section class="stock-panel" aria-labelledby="stock-registered-heading">
+    <header class="panel-header">
+      <div>
+        <p class="eyebrow">Inventory records</p>
+        <h2 id="stock-registered-heading">Stock Register</h2>
+        <p class="panel-description">Review product batches, pricing, and available stock.</p>
+      </div>
+      <span class="step-number" aria-hidden="true">02</span>
+    </header>
 
-  <div class="table-scroll" *ngIf="inventoryRecords.length; else emptyState">
-    <table class="inventory-table">
-      <thead>
-        <tr>
-          <th>Process</th><th>Product</th><th>Code</th><th>Category</th><th>Weight (g)</th><th>Quantity</th>
-          <th class="numeric">MRP</th><th class="numeric">Discount</th><th class="numeric">Order qty</th>
-          <th class="numeric">Current stock</th><th><span class="visually-hidden">Actions</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let record of inventoryRecords; let rowIndex = index">
-          <td>{{ record.process }}</td>
-          <td class="product-cell">{{ record.productName }}</td>
-          <td><span class="code-value">{{ record.productCode }}</span></td>
-          <td>{{ record.productCategory }}</td>
-          <td>{{ record.productWeight | number:'1.0-3' }}</td>
-          <td>{{ record.quantity }}</td>
-          <td class="numeric">{{ record.mrp | currency:'INR':'symbol':'1.2-2' }}</td>
-          <td class="numeric">{{ record.currentDiscount }}%</td>
-          <td class="numeric order-value">{{ record.quantity }}</td>
-          <td class="numeric stock-value">{{ currentStock(record.productCode) }}</td>
-          <td><button class="remove-button" type="button" (click)="remove.emit(rowIndex)" [attr.aria-label]="'Remove ' + record.productName" title="Remove item">×</button></td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+    <p *ngIf="stockRegisteredLoadError" class="load-error" role="alert">{{ stockRegisteredLoadError }}</p>
 
-  <ng-template #emptyState>
-    <div class="empty-state">
-      <span class="empty-icon" aria-hidden="true">▤</span>
-      <h3>No inventory recorded</h3>
-      <p>New product batches will appear here.</p>
-    </div>
-  </ng-template>
-</section>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Product code</th>
+            <th scope="col">Product name</th>
+            <th scope="col">Process</th>
+            <th scope="col">Category</th>
+            <th scope="col">Weight (g)</th>
+            <th scope="col">Quantity</th>
+            <th scope="col">MRP (INR)</th>
+            <th scope="col">Batch number</th>
+            <th scope="col">Current stock</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="stockRegisteredLoading">
+            <td class="empty-cell" colspan="10">Loading stock records...</td>
+          </tr>
+          <tr *ngFor="let record of stockRegisteredRecords">
+            <td>{{ record.productCode }}</td>
+            <td>{{ record.productName }}</td>
+            <td>{{ record.process }}</td>
+            <td>{{ record.productCategory }}</td>
+            <td>{{ record.productWeight | number:'1.0-3' }}</td>
+            <td>{{ record.quantity }}</td>
+            <td>{{ record.mrp | currency:'INR':'symbol':'1.2-2' }}</td>
+            <td>{{ record.batchNumber }}</td>
+            <td>{{ record.currentStock }}</td>
+            <td></td>
+          </tr>
+          <tr *ngIf="!stockRegisteredLoading && !stockRegisteredLoadError && stockRegisteredTotalCount === 0">
+            <td class="empty-cell" colspan="10">
+              {{ stockRegisteredTotalCount === 0 ? 'No stock is currently registered.' : 'No stock records on this page.' }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+
+      <footer class="table-footer">
+        <label for="stock-registered-page-size">Rows per page</label>
+        <select
+          #stockRegisteredPageSize
+          id="stock-registered-page-size"
+          [value]="stockRegisteredPageSize"
+          [disabled]="stockRegisteredLoading"
+          (change)="changeStockRegisteredPageSize(stockRegisteredPageSize.value)">
+          <option *ngFor="let pageSize of pageSizeOptions" [value]="pageSize">{{ pageSize }}</option>
+        </select>
+        <nav class="pagination" aria-label="Stock registered pages">
+          <button
+            type="button"
+            [disabled]="stockRegisteredLoading || stockRegisteredPageNumber <= 1"
+            (click)="goToStockRegisteredPage(stockRegisteredPageNumber - 1)">
+            Previous
+          </button>
+          <span aria-live="polite">
+            Page {{ stockRegisteredPageNumber }} of {{ stockRegisteredTotalPages }} · {{ stockRegisteredTotalCount }} records
+          </span>
+          <button
+            type="button"
+            [disabled]="stockRegisteredLoading || stockRegisteredPageNumber >= stockRegisteredTotalPages"
+            (click)="goToStockRegisteredPage(stockRegisteredPageNumber + 1)">
+            Next
+          </button>
+        </nav>
+      </footer>
+  </section>
+
+  <section class="stock-panel" aria-labelledby="past-stock-heading">
+    <header class="panel-header">
+      <div>
+        <p class="eyebrow">Inventory history</p>
+        <h2 id="past-stock-heading">Past Inventory</h2>
+        <p class="panel-description">Review previous product batches and stock records.</p>
+      </div>
+      <span class="step-number" aria-hidden="true">03</span>
+    </header>
+
+    <p *ngIf="pastInventoryLoadError" class="load-error" role="alert">{{ pastInventoryLoadError }}</p>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Product code</th>
+            <th scope="col">Product name</th>
+            <th scope="col">Process</th>
+            <th scope="col">Category</th>
+            <th scope="col">Weight (g)</th>
+            <th scope="col">Quantity</th>
+            <th scope="col">MRP (INR)</th>
+            <th scope="col">Batch number</th>
+            <th scope="col">Current stock</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="pastInventoryLoading">
+            <td class="empty-cell" colspan="10">Loading past inventory...</td>
+          </tr>
+          <tr *ngFor="let record of pastInventoryRecords">
+            <td>{{ record.productCode }}</td>
+            <td>{{ record.productName }}</td>
+            <td>{{ record.process }}</td>
+            <td>{{ record.productCategory }}</td>
+            <td>{{ record.productWeight | number:'1.0-3' }}</td>
+            <td>{{ record.quantity }}</td>
+            <td>{{ record.mrp | currency:'INR':'symbol':'1.2-2' }}</td>
+            <td>{{ record.batchNumber }}</td>
+            <td>{{ record.currentStock }}</td>
+            <td></td>
+          </tr>
+          <tr *ngIf="!pastInventoryLoading && !pastInventoryLoadError && pastInventoryTotalCount === 0">
+            <td class="empty-cell" colspan="10">
+              {{ pastInventoryTotalCount === 0 ? 'No past inventory records.' : 'No past records on this page.' }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      </div>
+
+      <footer class="table-footer">
+        <label for="past-inventory-page-size">Rows per page</label>
+        <select
+          #pastInventoryPageSize
+          id="past-inventory-page-size"
+          [value]="pastInventoryPageSize"
+          [disabled]="pastInventoryLoading"
+          (change)="changePastInventoryPageSize(pastInventoryPageSize.value)">
+          <option *ngFor="let pageSize of pageSizeOptions" [value]="pageSize">{{ pageSize }}</option>
+        </select>
+        <nav class="pagination" aria-label="Past inventory pages">
+          <button
+            type="button"
+            [disabled]="pastInventoryLoading || pastInventoryPageNumber <= 1"
+            (click)="goToPastInventoryPage(pastInventoryPageNumber - 1)">
+            Previous
+          </button>
+          <span aria-live="polite">
+            Page {{ pastInventoryPageNumber }} of {{ pastInventoryTotalPages }} · {{ pastInventoryTotalCount }} records
+          </span>
+          <button
+            type="button"
+            [disabled]="pastInventoryLoading || pastInventoryPageNumber >= pastInventoryTotalPages"
+            (click)="goToPastInventoryPage(pastInventoryPageNumber + 1)">
+            Next
+          </button>
+        </nav>
+      </footer>
+  </section>
+</div>

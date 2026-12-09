@@ -2,7 +2,10 @@ export interface ProductMasterItem {
   code: string;
   name: string;
   categoryCode: string;
+  categoryName: string;
   processCode: string;
+  processName: string;
+  productWeight: number;
 }
 
 export interface ProcessMasterItem {
@@ -23,5 +26,13 @@ export interface InventoryRecord {
   productWeight: number;
   quantity: number;
   mrp: number;
-  currentDiscount: number;
+  batchNumber: string;
+  currentStock: number;
+}
+
+export type InventoryStockFilter = 'registered' | 'past';
+
+export interface InventoryPage {
+  items: InventoryRecord[];
+  totalCount: number;
 }

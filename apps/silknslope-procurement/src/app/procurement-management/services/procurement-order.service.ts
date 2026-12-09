@@ -65,6 +65,7 @@ export class ProcurementOrderService {
     return this.http.post<unknown>(
       `${getProcurementMasterUrl()}/procurement-orders`,
       {
+        inventoryRef: order.inventoryRef,
         supplierName: order.supplier,
         productCode: order.productCode,
         categoryCode: order.productCategory,
