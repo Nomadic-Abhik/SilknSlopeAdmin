@@ -29,7 +29,7 @@ export class ReviewPurchaseOrderComponent implements OnDestroy {
     }
 
     if (this.isDeliveredStatus(request.status)) {
-      this.showMessage('Order is delivered and Update the Inventory');
+      this.showMessage('Order is delivered and Please Update the Inventory before proceeding.');
       return;
     }
 

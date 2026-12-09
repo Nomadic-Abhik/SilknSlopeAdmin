@@ -50,9 +50,9 @@ describe('ReviewPurchaseOrderComponent', () => {
     expect(requestSelected).not.toHaveBeenCalled();
     expect(row.classList.contains('selectable')).toBeFalse();
     expect(row.classList.contains('delivered')).toBeTrue();
-    expect(component.message).toBe('Order is delivered and Update the Inventory');
+    expect(component.message).toBe('Order is delivered and Please Update the Inventory before proceeding.');
     expect(fixture.nativeElement.querySelector('.delivered-toast').textContent).toContain(
-      'Order is delivered and Update the Inventory'
+      'Order is delivered and Please Update the Inventory before proceeding'
     );
   });
 
