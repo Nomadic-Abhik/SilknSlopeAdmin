@@ -17,42 +17,41 @@
           <tr>
             <th scope="col">Product code</th>
             <th scope="col">Product name</th>
-            <th scope="col">Process</th>
-            <th scope="col">Category</th>
             <th scope="col">Weight (g)</th>
-            <th scope="col">Quantity</th>
-            <th scope="col">MRP (INR)</th>
             <th scope="col">Batch number</th>
+            <th scope="col">MRP (INR)</th>
+            <th scope="col">Added on</th>
+            <th scope="col">Modified on</th>
             <th scope="col">Current stock</th>
-            <th scope="col"><span class="visually-hidden">Actions</span></th>
           </tr>
         </thead>
         <tbody>
+          <tr *ngIf="!selectedProductCode">
+            <td class="empty-cell" colspan="8">Please select ProductCode.</td>
+          </tr>
           <tr *ngIf="stockRegisteredLoading">
-            <td class="empty-cell" colspan="10">Loading stock records...</td>
+            <td class="empty-cell" colspan="8">Loading current inventory...</td>
           </tr>
           <tr *ngFor="let record of stockRegisteredRecords">
             <td>{{ record.productCode }}</td>
             <td>{{ record.productName }}</td>
-            <td>{{ record.process }}</td>
-            <td>{{ record.productCategory }}</td>
             <td>{{ record.productWeight | number:'1.0-3' }}</td>
-            <td>{{ record.quantity }}</td>
-            <td>{{ record.mrp | currency:'INR':'symbol':'1.2-2' }}</td>
             <td>{{ record.batchNumber }}</td>
+            <td>{{ record.mrp | currency:'INR':'symbol':'1.2-2' }}</td>
+            <td>{{ record.addedOn | date:'MMM d, y' }}</td>
+            <td>{{ record.modifiedOn | date:'MMM d, y' }}</td>
             <td>{{ record.currentStock }}</td>
-            <td></td>
           </tr>
-          <tr *ngIf="!stockRegisteredLoading && !stockRegisteredLoadError && stockRegisteredTotalCount === 0">
-            <td class="empty-cell" colspan="10">
-              {{ stockRegisteredTotalCount === 0 ? 'No current inventory records.' : 'No stock records on this page.' }}
+          <tr *ngIf="selectedProductCode && !stockRegisteredLoading && !stockRegisteredLoadError && stockRegisteredTotalCount === 0">
+            <td class="empty-cell" colspan="8">
+              No current inventory records.
             </td>
           </tr>
         </tbody>
       </table>
       </div>
 
-      <footer class="table-footer">
+      <footer class="table-footer" *ngIf="selectedProductCode">
         <label for="stock-registered-page-size">Rows per page</label>
         <select
           #stockRegisteredPageSize
@@ -100,42 +99,41 @@
           <tr>
             <th scope="col">Product code</th>
             <th scope="col">Product name</th>
-            <th scope="col">Process</th>
-            <th scope="col">Category</th>
             <th scope="col">Weight (g)</th>
-            <th scope="col">Quantity</th>
-            <th scope="col">MRP (INR)</th>
             <th scope="col">Batch number</th>
+            <th scope="col">MRP (INR)</th>
+            <th scope="col">Added on</th>
+            <th scope="col">Modified on</th>
             <th scope="col">Current stock</th>
-            <th scope="col"><span class="visually-hidden">Actions</span></th>
           </tr>
         </thead>
         <tbody>
+          <tr *ngIf="!selectedProductCode">
+            <td class="empty-cell" colspan="8">Please select ProductCode.</td>
+          </tr>
           <tr *ngIf="pastInventoryLoading">
-            <td class="empty-cell" colspan="10">Loading past inventory...</td>
+            <td class="empty-cell" colspan="8">Loading past inventory...</td>
           </tr>
           <tr *ngFor="let record of pastInventoryRecords">
             <td>{{ record.productCode }}</td>
             <td>{{ record.productName }}</td>
-            <td>{{ record.process }}</td>
-            <td>{{ record.productCategory }}</td>
             <td>{{ record.productWeight | number:'1.0-3' }}</td>
-            <td>{{ record.quantity }}</td>
-            <td>{{ record.mrp | currency:'INR':'symbol':'1.2-2' }}</td>
             <td>{{ record.batchNumber }}</td>
+            <td>{{ record.mrp | currency:'INR':'symbol':'1.2-2' }}</td>
+            <td>{{ record.addedOn | date:'MMM d, y' }}</td>
+            <td>{{ record.modifiedOn | date:'MMM d, y' }}</td>
             <td>{{ record.currentStock }}</td>
-            <td></td>
           </tr>
-          <tr *ngIf="!pastInventoryLoading && !pastInventoryLoadError && pastInventoryTotalCount === 0">
-            <td class="empty-cell" colspan="10">
-              {{ pastInventoryTotalCount === 0 ? 'No past inventory records.' : 'No past records on this page.' }}
+          <tr *ngIf="selectedProductCode && !pastInventoryLoading && !pastInventoryLoadError && pastInventoryTotalCount === 0">
+            <td class="empty-cell" colspan="8">
+              No past inventory records.
             </td>
           </tr>
         </tbody>
       </table>
       </div>
 
-      <footer class="table-footer">
+      <footer class="table-footer" *ngIf="selectedProductCode">
         <label for="past-inventory-page-size">Rows per page</label>
         <select
           #pastInventoryPageSize

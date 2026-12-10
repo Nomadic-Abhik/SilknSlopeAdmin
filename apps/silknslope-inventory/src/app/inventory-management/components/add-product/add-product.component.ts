@@ -1,7 +1,7 @@
 import { Component, EventEmitter, OnInit, Output } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 
-import { ProductMasterItem } from '../../inventory.models';
+import { CurrentInventoryRecord, ProductMasterItem } from '../../inventory.models';
 import { ActiveProcurementOrderService } from '../../services/active-procurement-order.service';
 import { InventoryService } from '../../services/inventory.service';
 import { ProductMasterService } from '../../services/product-master.service';
@@ -25,6 +25,7 @@ function captureApiResult<T>(request: Observable<T>): Observable<ApiResult<T>> {
 })
 export class AddProductComponent implements OnInit {
   @Output() inventoryAdded = new EventEmitter<void>();
+  @Output() productCodeSelected = new EventEmitter<string>();
   productCodes: string[] = [];
   selectedProductCode = '';
   selectedProduct: ProductMasterItem | null = null;
@@ -34,14 +35,18 @@ export class AddProductComponent implements OnInit {
   productDetailsLoadError: string | null = null;
   newArrivalQuantity: number | null = null;
   currentlyProcessingQuantity = 0;
+  processedQuantity: number | null = null;
   isLoadingNewArrival = false;
+  isLoadingCurrentInventory = false;
   newArrivalLoadError: string | null = null;
+  currentInventoryLoadError: string | null = null;
   mrp: number | null = null;
   batchNumber = '';
   isSaving = false;
   saveError: string | null = null;
   saveSuccess: string | null = null;
   inventoryRef: number | null = null;
+  currentInventoryRecords: CurrentInventoryRecord[] = [];
   private productDetailsRequestId = 0;
 
   constructor(
@@ -66,26 +71,34 @@ export class AddProductComponent implements OnInit {
 
   selectProductCode(productCode: string): void {
     this.selectedProductCode = productCode;
+    this.productCodeSelected.emit(productCode);
     this.selectedProduct = null;
     this.productDetailsLoadError = null;
     this.newArrivalQuantity = null;
     this.currentlyProcessingQuantity = 0;
+    this.processedQuantity = null;
     this.newArrivalLoadError = null;
+    this.currentInventoryLoadError = null;
     this.inventoryRef = null;
+    this.currentInventoryRecords = [];
     const requestId = ++this.productDetailsRequestId;
 
     if (!productCode) {
       this.isLoadingProductDetails = false;
       this.isLoadingNewArrival = false;
+      this.isLoadingCurrentInventory = false;
       return;
     }
 
     this.isLoadingProductDetails = true;
     this.isLoadingNewArrival = true;
+    this.isLoadingCurrentInventory = true;
     forkJoin({
       product: captureApiResult(this.productMasterService.getProductByCode(productCode)),
-      orders: captureApiResult(this.activeProcurementOrderService.getActiveProcurementOrders())
-    }).subscribe(({ product, orders }) => {
+      orders: captureApiResult(this.activeProcurementOrderService.getActiveProcurementOrders()),
+      activeInventory: captureApiResult(this.inventoryService.getInventoryList(productCode, 'active')),
+      pastInventory: captureApiResult(this.inventoryService.getInventoryList(productCode, 'past'))
+    }).subscribe(({ product, orders, activeInventory, pastInventory }) => {
       if (requestId !== this.productDetailsRequestId) {
         return;
       }
@@ -114,15 +127,31 @@ export class AddProductComponent implements OnInit {
         this.newArrivalLoadError = 'Unable to load the delivered order quantity.';
       }
       this.isLoadingNewArrival = false;
+
+      this.isLoadingCurrentInventory = false;
+      if (activeInventory.status === 'success' && pastInventory.status === 'success') {
+        this.currentInventoryRecords = [...activeInventory.value, ...pastInventory.value];
+        this.currentInventoryLoadError = null;
+        this.updateProcessedQuantity();
+      } else {
+        if (activeInventory.status === 'error') {
+          console.error(`Unable to load active inventory records for "${productCode}".`, activeInventory.error);
+        }
+        if (pastInventory.status === 'error') {
+          console.error(`Unable to load past inventory records for "${productCode}".`, pastInventory.error);
+        }
+        this.processedQuantity = null;
+        this.currentInventoryLoadError = 'Unable to load current inventory details.';
+      }
     });
   }
 
   get remainingQuantity(): number | null {
-    if (this.newArrivalQuantity === null) {
+    if (this.newArrivalQuantity === null || this.processedQuantity === null) {
       return null;
     }
 
-    return this.newArrivalQuantity - this.currentlyProcessingQuantity;
+    return this.newArrivalQuantity - this.currentlyProcessingQuantity - this.processedQuantity;
   }
 
   updateCurrentlyProcessingQuantity(event: Event): void {
@@ -150,6 +179,23 @@ export class AddProductComponent implements OnInit {
     }
 
     this.batchNumber = input.value;
+    this.updateProcessedQuantity();
+  }
+
+  private updateProcessedQuantity(): void {
+    this.processedQuantity = null;
+
+    if (!this.selectedProductCode || this.inventoryRef === null ||
+        this.isLoadingCurrentInventory || this.currentInventoryLoadError) {
+      return;
+    }
+
+    this.processedQuantity = this.currentInventoryRecords
+      .filter((item) =>
+      item.productCode === this.selectedProductCode &&
+      item.inventoryRef === this.inventoryRef
+      )
+      .reduce((total, item) => total + item.currentStock, 0);
   }
 
   addInventory(): void {
@@ -181,7 +227,7 @@ export class AddProductComponent implements OnInit {
       return;
     }
     if (this.currentlyProcessingQuantity < 0 || this.remainingQuantity < 0) {
-      this.saveError = 'Currently processing cannot exceed the new arrival quantity.';
+      this.saveError = 'Processing and processed quantities cannot exceed the new arrival quantity.';
       return;
     }
 
@@ -213,8 +259,13 @@ export class AddProductComponent implements OnInit {
     this.selectedProduct = null;
     this.newArrivalQuantity = null;
     this.currentlyProcessingQuantity = 0;
+    this.processedQuantity = null;
+    this.currentInventoryRecords = [];
+    this.currentInventoryLoadError = null;
+    this.isLoadingCurrentInventory = false;
     this.mrp = null;
     this.batchNumber = '';
     this.inventoryRef = null;
+    this.productDetailsRequestId++;
   }
 }

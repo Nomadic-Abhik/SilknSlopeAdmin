@@ -9,7 +9,9 @@
   </header>
 
   <div class="inventory-layout">
-    <app-add-product (inventoryAdded)="reviewInventory.refresh()"></app-add-product>
+    <app-add-product
+      (productCodeSelected)="reviewInventory.selectProductCode($event)"
+      (inventoryAdded)="reviewInventory.refresh()"></app-add-product>
     <app-review-inventory #reviewInventory></app-review-inventory>
   </div>
 </section>

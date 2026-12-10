@@ -1,15 +1,18 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 
-import { AddInventoryPayload, InventoryPage, InventoryRecord, InventoryStockFilter } from '../inventory.models';
-import { getInventoryApiBaseUrl, getProcurementApiBaseUrl } from './api-base-url';
+import {
+  AddInventoryPayload,
+  CurrentInventoryRecord,
+  InventoryListFilter
+} from '../inventory.models';
+import { getInventoryApiBaseUrl } from './api-base-url';
 
 const INVENTORY_COLLECTION_PATH = '/InventoryMaster';
 
 @Injectable({ providedIn: 'root' })
 export class InventoryService {
-  private readonly procurementUrl = `${getProcurementApiBaseUrl()}${INVENTORY_COLLECTION_PATH}`;
   private readonly inventoryUrl = `${getInventoryApiBaseUrl()}${INVENTORY_COLLECTION_PATH}`;
 
   constructor(private readonly http: HttpClient) {}
@@ -18,61 +21,85 @@ export class InventoryService {
     return this.http.post<unknown>(this.inventoryUrl, payload);
   }
 
-  getInventoryRecords(
-    stockFilter: InventoryStockFilter,
-    pageNumber = 1,
-    pageSize = 10
-  ): Observable<InventoryPage> {
-    const params = new HttpParams()
-      .set('pageNumber', pageNumber)
-      .set('pageSize', pageSize)
-      .set('stockFilter', stockFilter);
-
-    return this.http.get<unknown>(this.procurementUrl, { params }).pipe(
-      map((response) => this.mapInventoryPage(response, stockFilter))
-    );
+  getInventoryList(productCode: string, currentState: string): Observable<CurrentInventoryRecord[]> {
+    return this.http.post<unknown>(`${this.inventoryUrl}/inventory-list`, {
+      productCode,
+      currentState
+    }).pipe(map((response) => this.mapInventoryList(response)));
   }
 
-  private mapInventoryPage(response: unknown, stockFilter: InventoryStockFilter): InventoryPage {
-    if (typeof response !== 'object' || response === null || Array.isArray(response)) {
-      throw new Error('Inventory API returned an invalid paged response.');
+  private mapInventoryList(response: unknown): CurrentInventoryRecord[] {
+    const records = Array.isArray(response)
+      ? response
+      : typeof response === 'object' && response !== null && !Array.isArray(response) &&
+          Array.isArray((response as Record<string, unknown>)['items'])
+        ? (response as Record<string, unknown>)['items'] as unknown[]
+        : response && typeof response === 'object' && !Array.isArray(response)
+          ? [response]
+          : null;
+
+    if (!records) {
+      throw new Error('Inventory API returned an invalid inventory list.');
     }
 
-    const page = response as Record<string, unknown>;
-    if (!Array.isArray(page['items'])) {
-      throw new Error('Inventory API response is missing its items array.');
-    }
-
-    const totalCount = page['totalCount'];
-    if (typeof totalCount !== 'number' || !Number.isInteger(totalCount) || totalCount < 0) {
-      throw new Error('Inventory API response has an invalid total count.');
-    }
-
-    const items = page['items'].map((item, index) => {
-      if (typeof item !== 'object' || item === null || Array.isArray(item)) {
+    return records.map((value, index) => {
+      if (typeof value !== 'object' || value === null || Array.isArray(value)) {
         throw new Error(`Inventory API returned an invalid record at item ${index + 1}.`);
       }
 
-      const currentStock = (item as Record<string, unknown>)['currentStock'];
-      if (typeof currentStock !== 'number' || !Number.isFinite(currentStock) || currentStock < 0) {
-        throw new Error(`Inventory record at item ${index + 1} has an invalid current stock.`);
+      const record = value as Record<string, unknown>;
+      const productCode = record['productCode'];
+      const productName = record['productName'];
+      const productWeight = record['productWeight'];
+      const batchNumber = record['batchNumber'];
+      const currentStock = record['currentStock'];
+      const rawMrp = record['mrp'];
+      const mrp = typeof rawMrp === 'number' || (typeof rawMrp === 'string' && rawMrp.trim())
+        ? Number(rawMrp)
+        : Number.NaN;
+      const rawInventoryRef = record['inventoryRef'];
+      const inventoryRef = typeof rawInventoryRef === 'number' ||
+        (typeof rawInventoryRef === 'string' && rawInventoryRef.trim())
+        ? Number(rawInventoryRef)
+        : Number.NaN;
+
+      if (typeof productCode !== 'string' || !productCode.trim() ||
+          typeof productName !== 'string' || !productName.trim() ||
+          typeof batchNumber !== 'string' || !batchNumber.trim()) {
+        throw new Error(`Inventory API returned an incomplete record at item ${index + 1}.`);
+      }
+      if (typeof productWeight !== 'number' || !Number.isFinite(productWeight) || productWeight < 0 ||
+          typeof currentStock !== 'number' || !Number.isFinite(currentStock) || currentStock < 0 ||
+          !Number.isFinite(mrp) || mrp < 0 ||
+          !Number.isFinite(inventoryRef)) {
+        throw new Error(`Inventory API returned invalid quantities at item ${index + 1}.`);
       }
 
-      if (stockFilter === 'registered' && currentStock === 0) {
-        throw new Error(`Inventory API returned a zero-stock record for the registered filter at item ${index + 1}.`);
-      }
-
-      if (stockFilter === 'past' && currentStock !== 0) {
-        throw new Error(`Inventory API returned a non-zero-stock record for the past filter at item ${index + 1}.`);
-      }
-
-      return item as InventoryRecord;
+      return {
+        productCode,
+        productName,
+        productWeight,
+        batchNumber,
+        mrp,
+        currentStock,
+        addedOn: this.mapInventoryDate(record['addedOn'], 'addedOn', index),
+        modifiedOn: this.mapInventoryDate(record['modifiedOn'], 'modifiedOn', index),
+        inventoryRef
+      };
     });
+  }
 
-    if (totalCount < items.length) {
-      throw new Error('Inventory API response has fewer total records than returned items.');
+  private mapInventoryDate(value: unknown, field: string, index: number): string {
+    const dateValue = typeof value === 'string'
+      ? value
+      : typeof value === 'object' && value !== null && !Array.isArray(value)
+        ? (value as Record<string, unknown>)['$date']
+        : null;
+
+    if (typeof dateValue !== 'string' || !dateValue.trim() || !Number.isFinite(Date.parse(dateValue))) {
+      throw new Error(`Inventory API returned an invalid ${field} date at item ${index + 1}.`);
     }
 
-    return { items, totalCount };
+    return dateValue;
   }
 }

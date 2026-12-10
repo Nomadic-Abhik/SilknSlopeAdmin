@@ -92,9 +92,9 @@
       </div>
     </div>
 
-    <div class="form-row">
+    <div class="form-row form-row-three">
       <div>
-        <label for="currentlyProcessing">Currently Processing</label>
+        <label for="currentlyProcessing">Processing</label>
         <input
           id="currentlyProcessing"
           type="number"
@@ -103,6 +103,22 @@
           placeholder="0"
           [value]="currentlyProcessingQuantity"
           (input)="updateCurrentlyProcessingQuantity($event)" />
+      </div>
+      <div>
+        <label for="processed">Processed</label>
+        <input
+          id="processed"
+          type="number"
+          min="0"
+          step="1"
+          placeholder="0"
+          [value]="processedQuantity ?? ''"
+          [disabled]="isLoadingCurrentInventory"
+          readonly />
+        <p *ngIf="isLoadingCurrentInventory" class="field-message" role="status">Loading inventory details...</p>
+        <p *ngIf="currentInventoryLoadError" class="field-message field-error" role="alert">
+          {{ currentInventoryLoadError }}
+        </p>
       </div>
       <div>
         <label for="remaining">Remaining</label>
@@ -119,7 +135,12 @@
 
     <p *ngIf="saveError" class="field-message field-error" role="alert">{{ saveError }}</p>
     <p *ngIf="saveSuccess" class="field-message" role="status">{{ saveSuccess }}</p>
-    <button class="save-button" type="submit" [disabled]="isSaving || remainingQuantity === null || remainingQuantity <= 0">
+    <button
+      class="save-button"
+      type="submit"
+      [disabled]="isSaving || remainingQuantity === null ||
+        (newArrivalQuantity !== null && processedQuantity !== null &&
+          newArrivalQuantity < currentlyProcessingQuantity + processedQuantity)">
       {{ isSaving ? 'Saving...' : 'Save inventory' }}
     </button>
   </form>

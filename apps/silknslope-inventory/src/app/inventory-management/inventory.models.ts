@@ -18,17 +18,19 @@ export interface CategoryMasterItem {
   name: string;
 }
 
-export interface InventoryRecord {
-  process: string;
-  productCode: string;
-  productName: string;
-  productCategory: string;
-  productWeight: number;
-  quantity: number;
-  mrp: number;
-  batchNumber: string;
+export interface CurrentInventoryRecord {
   currentStock: number;
+  productName: string;
+  productWeight: number;
+  productCode: string;
+  batchNumber: string;
+  mrp: number;
+  addedOn: string;
+  modifiedOn: string;
+  inventoryRef: number;
 }
+
+export type InventoryListFilter = 'active' | 'past';
 
 export interface AddInventoryPayload {
   productCode: string;
@@ -39,9 +41,3 @@ export interface AddInventoryPayload {
   remaining: number;
 }
 
-export type InventoryStockFilter = 'registered' | 'past';
-
-export interface InventoryPage {
-  items: InventoryRecord[];
-  totalCount: number;
-}

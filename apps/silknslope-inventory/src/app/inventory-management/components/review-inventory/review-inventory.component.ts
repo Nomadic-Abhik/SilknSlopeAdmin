@@ -1,6 +1,6 @@
-import { Component, OnInit } from '@angular/core';
+import { Component } from '@angular/core';
 
-import { InventoryPage, InventoryRecord, InventoryStockFilter } from '../../inventory.models';
+import { CurrentInventoryRecord, InventoryListFilter } from '../../inventory.models';
 import { InventoryService } from '../../services/inventory.service';
 
 @Component({
@@ -9,31 +9,42 @@ import { InventoryService } from '../../services/inventory.service';
   styleUrls: ['./review-inventory.component.scss'],
   standalone: false
 })
-export class ReviewInventoryComponent implements OnInit {
-  stockRegisteredRecords: InventoryRecord[] = [];
-  pastInventoryRecords: InventoryRecord[] = [];
+export class ReviewInventoryComponent {
+  stockRegisteredRecords: CurrentInventoryRecord[] = [];
+  pastInventoryRecords: CurrentInventoryRecord[] = [];
   readonly pageSizeOptions = [10, 25, 50];
+  selectedProductCode = '';
   stockRegisteredPageNumber = 1;
   stockRegisteredPageSize = 10;
   stockRegisteredTotalCount = 0;
-  stockRegisteredLoading = true;
+  stockRegisteredLoading = false;
   stockRegisteredLoadError: string | null = null;
   pastInventoryPageNumber = 1;
   pastInventoryPageSize = 10;
   pastInventoryTotalCount = 0;
-  pastInventoryLoading = true;
+  pastInventoryLoading = false;
   pastInventoryLoadError: string | null = null;
   private stockRegisteredRequestId = 0;
   private pastInventoryRequestId = 0;
+  private allStockRegisteredRecords: CurrentInventoryRecord[] = [];
+  private allPastInventoryRecords: CurrentInventoryRecord[] = [];
 
   constructor(private readonly inventoryService: InventoryService) {}
 
-  ngOnInit(): void {
-    this.refresh();
+  selectProductCode(productCode: string): void {
+    this.selectedProductCode = productCode;
+    this.stockRegisteredPageNumber = 1;
+    this.pastInventoryPageNumber = 1;
+    this.loadCurrentStock();
+    this.loadPastInventory();
   }
 
   refresh(): void {
-    this.loadStockRegistered();
+    if (!this.selectedProductCode) {
+      return;
+    }
+
+    this.loadCurrentStock();
     this.loadPastInventory();
   }
 
@@ -51,7 +62,7 @@ export class ReviewInventoryComponent implements OnInit {
     }
 
     this.stockRegisteredPageNumber = pageNumber;
-    this.loadStockRegistered();
+    this.updateStockRegisteredPage();
   }
 
   goToPastInventoryPage(pageNumber: number): void {
@@ -60,7 +71,7 @@ export class ReviewInventoryComponent implements OnInit {
     }
 
     this.pastInventoryPageNumber = pageNumber;
-    this.loadPastInventory();
+    this.updatePastInventoryPage();
   }
 
   changeStockRegisteredPageSize(pageSizeValue: string): void {
@@ -71,7 +82,7 @@ export class ReviewInventoryComponent implements OnInit {
 
     this.stockRegisteredPageSize = pageSize;
     this.stockRegisteredPageNumber = 1;
-    this.loadStockRegistered();
+    this.updateStockRegisteredPage();
   }
 
   changePastInventoryPageSize(pageSizeValue: string): void {
@@ -82,77 +93,98 @@ export class ReviewInventoryComponent implements OnInit {
 
     this.pastInventoryPageSize = pageSize;
     this.pastInventoryPageNumber = 1;
-    this.loadPastInventory();
+    this.updatePastInventoryPage();
   }
 
-  private loadStockRegistered(): void {
+  private loadCurrentStock(): void {
+    const requestId = ++this.stockRegisteredRequestId;
+    if (!this.selectedProductCode) {
+      this.stockRegisteredLoading = false;
+      this.stockRegisteredRecords = [];
+      this.allStockRegisteredRecords = [];
+      this.stockRegisteredTotalCount = 0;
+      this.stockRegisteredLoadError = null;
+      return;
+    }
+
     this.stockRegisteredLoading = true;
     this.stockRegisteredLoadError = null;
     this.stockRegisteredRecords = [];
     this.stockRegisteredTotalCount = 0;
-    this.loadPage('registered', this.stockRegisteredPageNumber, this.stockRegisteredPageSize, ++this.stockRegisteredRequestId);
-  }
-
-  private loadPastInventory(): void {
-    this.pastInventoryLoading = true;
-    this.pastInventoryLoadError = null;
-    this.pastInventoryRecords = [];
-    this.pastInventoryTotalCount = 0;
-    this.loadPage('past', this.pastInventoryPageNumber, this.pastInventoryPageSize, ++this.pastInventoryRequestId);
-  }
-
-  private loadPage(
-    stockFilter: InventoryStockFilter,
-    pageNumber: number,
-    pageSize: number,
-    requestId: number
-  ): void {
-    this.inventoryService.getInventoryRecords(stockFilter, pageNumber, pageSize).subscribe({
-      next: (page) => {
-        if (!this.isCurrentRequest(stockFilter, requestId)) {
+    this.inventoryService.getInventoryList(this.selectedProductCode, 'active').subscribe({
+      next: (records) => {
+        if (requestId !== this.stockRegisteredRequestId) {
           return;
         }
 
-        this.setPageResults(stockFilter, page);
+        this.allStockRegisteredRecords = records;
+        this.stockRegisteredTotalCount = records.length;
+        this.updateStockRegisteredPage();
+        this.stockRegisteredLoading = false;
       },
       error: (error: unknown) => {
-        if (!this.isCurrentRequest(stockFilter, requestId)) {
+        if (requestId !== this.stockRegisteredRequestId) {
           return;
         }
 
-        console.error(`Unable to load ${stockFilter} inventory.`, error);
-        this.setPageError(stockFilter);
+        console.error(`Unable to load current inventory for "${this.selectedProductCode}".`, error);
+        this.stockRegisteredLoadError = 'Unable to load current inventory records. Refresh the page to try again.';
+        this.stockRegisteredLoading = false;
       }
     });
   }
 
-  private isCurrentRequest(stockFilter: InventoryStockFilter, requestId: number): boolean {
-    return stockFilter === 'registered'
-      ? requestId === this.stockRegisteredRequestId
-      : requestId === this.pastInventoryRequestId;
-  }
-
-  private setPageResults(stockFilter: InventoryStockFilter, page: InventoryPage): void {
-    if (stockFilter === 'registered') {
-      this.stockRegisteredRecords = page.items;
-      this.stockRegisteredTotalCount = page.totalCount;
-      this.stockRegisteredLoading = false;
+  private loadPastInventory(): void {
+    const requestId = ++this.pastInventoryRequestId;
+    if (!this.selectedProductCode) {
+      this.pastInventoryLoading = false;
+      this.pastInventoryRecords = [];
+      this.allPastInventoryRecords = [];
+      this.pastInventoryTotalCount = 0;
+      this.pastInventoryLoadError = null;
       return;
     }
 
-    this.pastInventoryRecords = page.items;
-    this.pastInventoryTotalCount = page.totalCount;
-    this.pastInventoryLoading = false;
+    this.pastInventoryLoading = true;
+    this.pastInventoryLoadError = null;
+    this.pastInventoryRecords = [];
+    this.pastInventoryTotalCount = 0;
+    this.inventoryService.getInventoryList(this.selectedProductCode, 'past').subscribe({
+      next: (page) => {
+        if (requestId !== this.pastInventoryRequestId) {
+          return;
+        }
+
+        this.allPastInventoryRecords = page;
+        this.pastInventoryTotalCount = page.length;
+        this.updatePastInventoryPage();
+        this.pastInventoryLoading = false;
+      },
+      error: (error: unknown) => {
+        if (requestId !== this.pastInventoryRequestId) {
+          return;
+        }
+
+        console.error(`Unable to load past inventory for "${this.selectedProductCode}".`, error);
+        this.pastInventoryLoadError = 'Unable to load past inventory. Refresh the page to try again.';
+        this.pastInventoryLoading = false;
+      }
+    });
   }
 
-  private setPageError(stockFilter: InventoryStockFilter): void {
-    if (stockFilter === 'registered') {
-      this.stockRegisteredLoadError = 'Unable to load current inventory records. Refresh the page to try again.';
-      this.stockRegisteredLoading = false;
-      return;
-    }
+  private updateStockRegisteredPage(): void {
+    const startIndex = (this.stockRegisteredPageNumber - 1) * this.stockRegisteredPageSize;
+    this.stockRegisteredRecords = this.allStockRegisteredRecords.slice(
+      startIndex,
+      startIndex + this.stockRegisteredPageSize
+    );
+  }
 
-    this.pastInventoryLoadError = 'Unable to load past inventory. Refresh the page to try again.';
-    this.pastInventoryLoading = false;
+  private updatePastInventoryPage(): void {
+    const startIndex = (this.pastInventoryPageNumber - 1) * this.pastInventoryPageSize;
+    this.pastInventoryRecords = this.allPastInventoryRecords.slice(
+      startIndex,
+      startIndex + this.pastInventoryPageSize
+    );
   }
 }
