@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 
-import { InventoryPage, InventoryRecord, InventoryStockFilter } from '../inventory.models';
+import { AddInventoryPayload, InventoryPage, InventoryRecord, InventoryStockFilter } from '../inventory.models';
 import { getApiBaseUrl } from './api-base-url';
 
 const INVENTORY_COLLECTION_PATH = '/InventoryMaster';
@@ -12,6 +12,10 @@ export class InventoryService {
   private readonly inventoryUrl = `${getApiBaseUrl()}${INVENTORY_COLLECTION_PATH}`;
 
   constructor(private readonly http: HttpClient) {}
+
+  addInventory(payload: AddInventoryPayload): Observable<unknown> {
+    return this.http.post<unknown>(this.inventoryUrl, payload);
+  }
 
   getInventoryRecords(
     stockFilter: InventoryStockFilter,

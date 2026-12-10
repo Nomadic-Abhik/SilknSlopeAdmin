@@ -3,7 +3,7 @@
     <header class="panel-header">
       <div>
         <p class="eyebrow">Inventory records</p>
-        <h2 id="stock-registered-heading">Stock Register</h2>
+        <h2 id="stock-registered-heading">Current Inventory</h2>
         <p class="panel-description">Review product batches, pricing, and available stock.</p>
       </div>
       <span class="step-number" aria-hidden="true">02</span>
@@ -45,7 +45,7 @@
           </tr>
           <tr *ngIf="!stockRegisteredLoading && !stockRegisteredLoadError && stockRegisteredTotalCount === 0">
             <td class="empty-cell" colspan="10">
-              {{ stockRegisteredTotalCount === 0 ? 'No stock is currently registered.' : 'No stock records on this page.' }}
+              {{ stockRegisteredTotalCount === 0 ? 'No current inventory records.' : 'No stock records on this page.' }}
             </td>
           </tr>
         </tbody>
@@ -62,7 +62,7 @@
           (change)="changeStockRegisteredPageSize(stockRegisteredPageSize.value)">
           <option *ngFor="let pageSize of pageSizeOptions" [value]="pageSize">{{ pageSize }}</option>
         </select>
-        <nav class="pagination" aria-label="Stock registered pages">
+        <nav class="pagination" aria-label="Current inventory pages">
           <button
             type="button"
             [disabled]="stockRegisteredLoading || stockRegisteredPageNumber <= 1"

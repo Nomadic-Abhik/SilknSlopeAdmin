@@ -115,6 +115,11 @@ input[readonly] {
   filter: brightness(0.94);
 }
 
+.save-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
 .save-button:focus-visible {
   outline: 3px solid color-mix(in srgb, var(--color-brand, #75533c) 35%, transparent);
   outline-offset: 2px;
@@ -126,6 +131,7 @@ input[readonly] {
   }
 
   .form-row {
+    grid-template-columns: 1fr;
     gap: 0.6rem;
   }
 }

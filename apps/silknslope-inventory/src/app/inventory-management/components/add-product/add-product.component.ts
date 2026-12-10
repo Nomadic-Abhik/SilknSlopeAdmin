@@ -1,8 +1,9 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, EventEmitter, OnInit, Output } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 
 import { ProductMasterItem } from '../../inventory.models';
 import { ActiveProcurementOrderService } from '../../services/active-procurement-order.service';
+import { InventoryService } from '../../services/inventory.service';
 import { ProductMasterService } from '../../services/product-master.service';
 
 type ApiResult<T> =
@@ -23,6 +24,7 @@ function captureApiResult<T>(request: Observable<T>): Observable<ApiResult<T>> {
   standalone: false
 })
 export class AddProductComponent implements OnInit {
+  @Output() inventoryAdded = new EventEmitter<void>();
   productCodes: string[] = [];
   selectedProductCode = '';
   selectedProduct: ProductMasterItem | null = null;
@@ -31,13 +33,20 @@ export class AddProductComponent implements OnInit {
   productCodeLoadError: string | null = null;
   productDetailsLoadError: string | null = null;
   newArrivalQuantity: number | null = null;
+  currentlyProcessingQuantity = 0;
   isLoadingNewArrival = false;
   newArrivalLoadError: string | null = null;
+  mrp: number | null = null;
+  batchNumber = '';
+  isSaving = false;
+  saveError: string | null = null;
+  saveSuccess: string | null = null;
   private productDetailsRequestId = 0;
 
   constructor(
     private readonly productMasterService: ProductMasterService,
-    private readonly activeProcurementOrderService: ActiveProcurementOrderService
+    private readonly activeProcurementOrderService: ActiveProcurementOrderService,
+    private readonly inventoryService: InventoryService
   ) {}
 
   ngOnInit(): void {
@@ -59,6 +68,7 @@ export class AddProductComponent implements OnInit {
     this.selectedProduct = null;
     this.productDetailsLoadError = null;
     this.newArrivalQuantity = null;
+    this.currentlyProcessingQuantity = 0;
     this.newArrivalLoadError = null;
     const requestId = ++this.productDetailsRequestId;
 
@@ -87,11 +97,11 @@ export class AddProductComponent implements OnInit {
       this.isLoadingProductDetails = false;
 
       if (orders.status === 'success') {
-        this.newArrivalQuantity = orders.value
+        const productOrders = orders.value.filter((order) => order.productCode === productCode);
+        this.newArrivalQuantity = productOrders
           .filter((order) =>
-            order.productCode === productCode &&
             order.status.toLowerCase() === 'delivered' &&
-            order.statusCode === 4
+            (order.statusCode === null || order.statusCode === 4)
           )
           .reduce((total, order) => total + order.productQty, 0);
       } else {
@@ -102,12 +112,98 @@ export class AddProductComponent implements OnInit {
     });
   }
 
-  updateNewArrivalQuantity(event: Event): void {
+  get remainingQuantity(): number | null {
+    if (this.newArrivalQuantity === null) {
+      return null;
+    }
+
+    return this.newArrivalQuantity - this.currentlyProcessingQuantity;
+  }
+
+  updateCurrentlyProcessingQuantity(event: Event): void {
     const input = event.target;
     if (!(input instanceof HTMLInputElement)) {
       return;
     }
 
-    this.newArrivalQuantity = input.value === '' ? null : Number(input.value);
+    this.currentlyProcessingQuantity = input.value === '' ? 0 : Number(input.value);
+  }
+
+  updateMrp(event: Event): void {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) {
+      return;
+    }
+
+    this.mrp = input.value === '' ? null : Number(input.value);
+  }
+
+  updateBatchNumber(event: Event): void {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement)) {
+      return;
+    }
+
+    this.batchNumber = input.value;
+  }
+
+  addInventory(): void {
+    if (this.isSaving) {
+      return;
+    }
+
+    this.saveError = null;
+    this.saveSuccess = null;
+
+    if (!this.selectedProductCode) {
+      this.saveError = 'Select a product code.';
+      return;
+    }
+    if (this.mrp === null || !Number.isFinite(this.mrp) || this.mrp <= 0) {
+      this.saveError = 'Enter a valid MRP.';
+      return;
+    }
+    if (!this.batchNumber.trim()) {
+      this.saveError = 'Enter a batch number.';
+      return;
+    }
+    if (this.remainingQuantity === null) {
+      this.saveError = 'Unable to calculate the remaining quantity.';
+      return;
+    }
+    if (this.currentlyProcessingQuantity < 0 || this.remainingQuantity < 0) {
+      this.saveError = 'Currently processing cannot exceed the new arrival quantity.';
+      return;
+    }
+
+    this.isSaving = true;
+    this.inventoryService.addInventory({
+      productCode: this.selectedProductCode,
+      mrp: this.mrp,
+      batchNumber: this.batchNumber.trim(),
+      currentlyProcessing: this.currentlyProcessingQuantity,
+      remaining: this.remainingQuantity
+    }).subscribe({
+      next: () => {
+        this.isSaving = false;
+        this.saveSuccess = 'Inventory added successfully.';
+        this.inventoryAdded.emit();
+        this.resetForm();
+      },
+      error: (error: unknown) => {
+        console.error('Unable to add inventory.', error);
+        this.isSaving = false;
+        this.saveError = 'Unable to add inventory. Try again.';
+      }
+    });
+  }
+
+  private resetForm(): void {
+    this.selectedProductCode = '';
+    this.selectedProduct = null;
+    this.newArrivalQuantity = null;
+    this.currentlyProcessingQuantity = 0;
+    this.mrp = null;
+    this.batchNumber = '';
   }
 }

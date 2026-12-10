@@ -29,6 +29,10 @@ export class ReviewInventoryComponent implements OnInit {
   constructor(private readonly inventoryService: InventoryService) {}
 
   ngOnInit(): void {
+    this.refresh();
+  }
+
+  refresh(): void {
     this.loadStockRegistered();
     this.loadPastInventory();
   }
@@ -143,7 +147,7 @@ export class ReviewInventoryComponent implements OnInit {
 
   private setPageError(stockFilter: InventoryStockFilter): void {
     if (stockFilter === 'registered') {
-      this.stockRegisteredLoadError = 'Unable to load stock registered records. Refresh the page to try again.';
+      this.stockRegisteredLoadError = 'Unable to load current inventory records. Refresh the page to try again.';
       this.stockRegisteredLoading = false;
       return;
     }

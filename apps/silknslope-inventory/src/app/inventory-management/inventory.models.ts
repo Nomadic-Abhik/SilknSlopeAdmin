@@ -30,6 +30,14 @@ export interface InventoryRecord {
   currentStock: number;
 }
 
+export interface AddInventoryPayload {
+  productCode: string;
+  mrp: number;
+  batchNumber: string;
+  currentlyProcessing: number;
+  remaining: number;
+}
+
 export type InventoryStockFilter = 'registered' | 'past';
 
 export interface InventoryPage {

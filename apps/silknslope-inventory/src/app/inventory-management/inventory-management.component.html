@@ -9,7 +9,7 @@
   </header>
 
   <div class="inventory-layout">
-    <app-add-product></app-add-product>
-    <app-review-inventory></app-review-inventory>
+    <app-add-product (inventoryAdded)="reviewInventory.refresh()"></app-add-product>
+    <app-review-inventory #reviewInventory></app-review-inventory>
   </div>
 </section>

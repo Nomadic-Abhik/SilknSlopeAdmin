@@ -26,7 +26,7 @@ describe('ActiveProcurementOrderService', () => {
     service.getActiveProcurementOrders().subscribe((orders) => activeOrders = orders);
 
     const firstPageRequest = httpTestingController.expectOne((request) =>
-      request.url === 'http://localhost:5296/api/ProcurementMaster/procurement-orders' &&
+      request.url === 'http://localhost:5007/api/ProcurementMaster/procurement-orders' &&
       request.params.get('currentState') === 'active' &&
       request.params.get('pageNumber') === '1' &&
       request.params.get('pageSize') === '50'
@@ -42,7 +42,7 @@ describe('ActiveProcurementOrderService', () => {
     });
 
     const secondPageRequest = httpTestingController.expectOne((request) =>
-      request.url === 'http://localhost:5296/api/ProcurementMaster/procurement-orders' &&
+      request.url === 'http://localhost:5007/api/ProcurementMaster/procurement-orders' &&
       request.params.get('currentState') === 'active' &&
       request.params.get('pageNumber') === '2' &&
       request.params.get('pageSize') === '50'

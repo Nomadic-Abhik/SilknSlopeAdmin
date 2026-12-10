@@ -2,13 +2,13 @@
   <header class="panel-header">
     <div>
       <p class="eyebrow">Inventory entry</p>
-      <h2 id="inventory-form-title">Create or update inventory</h2>
+      <h2 id="inventory-form-title">Stock Register</h2>
       <p class="panel-description">Add a stock batch or edit an existing inventory record.</p>
     </div>
     <span class="step-number" aria-hidden="true">01</span>
   </header>
 
-  <form novalidate>
+  <form novalidate (submit)="$event.preventDefault(); addInventory()">
     <label for="productCode">Product code</label>
     <select
       #productCodeSelect
@@ -61,7 +61,7 @@
           placeholder="0"
           [value]="newArrivalQuantity ?? ''"
           [disabled]="isLoadingNewArrival"
-          (input)="updateNewArrivalQuantity($event)" />
+          readonly />
       </div>
     </div>
     <p *ngIf="isLoadingNewArrival" class="field-message" role="status">Loading delivered order quantity...</p>
@@ -70,14 +70,57 @@
     <div class="form-row">
       <div>
         <label for="mrp">MRP (INR)</label>
-        <input id="mrp" type="number" min="0.01" step="0.01" placeholder="0.00" />
+        <input
+          id="mrp"
+          type="number"
+          min="0.01"
+          step="0.01"
+          placeholder="0.00"
+          [value]="mrp ?? ''"
+          [disabled]="isSaving"
+          (input)="updateMrp($event)" />
       </div>
       <div>
         <label for="batchNumber">Batch number</label>
-        <input id="batchNumber" type="text" placeholder="Enter batch number" />
+        <input
+          id="batchNumber"
+          type="text"
+          placeholder="Enter batch number"
+          [value]="batchNumber"
+          [disabled]="isSaving"
+          (input)="updateBatchNumber($event)" />
       </div>
     </div>
 
-    <button class="save-button" type="button">Save inventory</button>
+    <div class="form-row">
+      <div>
+        <label for="currentlyProcessing">Currently Processing</label>
+        <input
+          id="currentlyProcessing"
+          type="number"
+          min="0"
+          step="1"
+          placeholder="0"
+          [value]="currentlyProcessingQuantity"
+          (input)="updateCurrentlyProcessingQuantity($event)" />
+      </div>
+      <div>
+        <label for="remaining">Remaining</label>
+        <input
+          id="remaining"
+          type="number"
+          min="0"
+          step="1"
+          placeholder="0"
+          [value]="remainingQuantity ?? ''"
+          readonly />
+      </div>
+    </div>
+
+    <p *ngIf="saveError" class="field-message field-error" role="alert">{{ saveError }}</p>
+    <p *ngIf="saveSuccess" class="field-message" role="status">{{ saveSuccess }}</p>
+    <button class="save-button" type="submit" [disabled]="isSaving || remainingQuantity === null || remainingQuantity <= 0">
+      {{ isSaving ? 'Saving...' : 'Save inventory' }}
+    </button>
   </form>
 </section>
