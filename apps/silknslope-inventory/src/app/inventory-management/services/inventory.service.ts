@@ -18,7 +18,7 @@ export class InventoryService {
   constructor(private readonly http: HttpClient) {}
 
   addInventory(payload: AddInventoryPayload): Observable<unknown> {
-    return this.http.post<unknown>(this.inventoryUrl, payload);
+    return this.http.post<unknown>(this.inventoryUrl + '/add-inventory', payload);
   }
 
   getInventoryList(productCode: string, currentState: string): Observable<CurrentInventoryRecord[]> {
