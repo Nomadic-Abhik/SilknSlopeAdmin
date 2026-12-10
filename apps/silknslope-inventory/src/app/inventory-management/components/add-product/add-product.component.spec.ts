@@ -122,7 +122,7 @@ describe('AddProductComponent', () => {
       request.url === 'http://localhost:5007/api/ProcurementMaster/procurement-orders'
     );
     activeOrdersRequest.flush({
-      items: [{ productCode: 'FDA-100', productQty: 112, status: 'Delivered', statusCode: 4 }],
+      items: [{ productCode: 'FDA-100', productQty: 112, status: 'Delivered', statusCode: 4, inventoryRef: 81326 }],
       totalCount: 1
     });
 
@@ -137,6 +137,7 @@ describe('AddProductComponent', () => {
     );
     expect(request.request.body).toEqual({
       productCode: 'FDA-100',
+      inventoryRef: 81326,
       mrp: 250,
       batchNumber: 'BATCH-001',
       currentlyProcessing: 15,

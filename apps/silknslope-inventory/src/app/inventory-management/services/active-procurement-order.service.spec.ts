@@ -36,7 +36,8 @@ describe('ActiveProcurementOrderService', () => {
         productCode: `PRODUCT-${index}`,
         productQty: 1,
         status: index === 0 ? 'Delivered' : 'In-Transit',
-        statusCode: index === 0 ? 4 : 2
+        statusCode: index === 0 ? 4 : 2,
+        inventoryRef: index === 0 ? 81326 : null
       })),
       totalCount: 51
     });
@@ -48,7 +49,7 @@ describe('ActiveProcurementOrderService', () => {
       request.params.get('pageSize') === '50'
     );
     secondPageRequest.flush({
-      items: [{ productCode: 'PRODUCT-50', productQty: 5, status: 'Delivered', statusCode: 4 }],
+      items: [{ productCode: 'PRODUCT-50', productQty: 5, status: 'Delivered', statusCode: 4, inventoryRef: 81327 }],
       totalCount: 51
     });
 
@@ -57,13 +58,15 @@ describe('ActiveProcurementOrderService', () => {
       productCode: 'PRODUCT-0',
       productQty: 1,
       status: 'Delivered',
-      statusCode: 4
+      statusCode: 4,
+      inventoryRef: 81326
     });
     expect(activeOrders[50]).toEqual({
       productCode: 'PRODUCT-50',
       productQty: 5,
       status: 'Delivered',
-      statusCode: 4
+      statusCode: 4,
+      inventoryRef: 81327
     });
   });
 });

@@ -7,6 +7,7 @@ export interface ActiveProcurementOrder {
   productQty: number;
   status: string;
   statusCode: number | null;
+  inventoryRef: number | null;
 }
 
 interface ActiveProcurementOrdersPage {
@@ -115,11 +116,19 @@ export class ActiveProcurementOrderService {
       : Number.NaN;
     const statusCode = Number.isInteger(statusCodeValue) ? statusCodeValue : null;
 
+    const rawInventoryRef = order['inventoryRef'];
+    const inventoryRefValue = typeof rawInventoryRef === 'number' ||
+      (typeof rawInventoryRef === 'string' && rawInventoryRef.trim())
+      ? Number(rawInventoryRef)
+      : Number.NaN;
+    const inventoryRef = Number.isFinite(inventoryRefValue) ? inventoryRefValue : null;
+
     return {
       productCode: productCode.trim(),
       productQty,
       status: status.trim(),
-      statusCode
+      statusCode,
+      inventoryRef
     };
   }
 }

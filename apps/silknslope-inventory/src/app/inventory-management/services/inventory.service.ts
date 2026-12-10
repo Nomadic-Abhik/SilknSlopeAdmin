@@ -3,13 +3,14 @@ import { Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 
 import { AddInventoryPayload, InventoryPage, InventoryRecord, InventoryStockFilter } from '../inventory.models';
-import { getApiBaseUrl } from './api-base-url';
+import { getInventoryApiBaseUrl, getProcurementApiBaseUrl } from './api-base-url';
 
 const INVENTORY_COLLECTION_PATH = '/InventoryMaster';
 
 @Injectable({ providedIn: 'root' })
 export class InventoryService {
-  private readonly inventoryUrl = `${getApiBaseUrl()}${INVENTORY_COLLECTION_PATH}`;
+  private readonly procurementUrl = `${getProcurementApiBaseUrl()}${INVENTORY_COLLECTION_PATH}`;
+  private readonly inventoryUrl = `${getInventoryApiBaseUrl()}${INVENTORY_COLLECTION_PATH}`;
 
   constructor(private readonly http: HttpClient) {}
 
@@ -27,7 +28,7 @@ export class InventoryService {
       .set('pageSize', pageSize)
       .set('stockFilter', stockFilter);
 
-    return this.http.get<unknown>(this.inventoryUrl, { params }).pipe(
+    return this.http.get<unknown>(this.procurementUrl, { params }).pipe(
       map((response) => this.mapInventoryPage(response, stockFilter))
     );
   }

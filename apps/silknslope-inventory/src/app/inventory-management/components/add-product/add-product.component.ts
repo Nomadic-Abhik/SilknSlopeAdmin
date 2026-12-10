@@ -41,6 +41,7 @@ export class AddProductComponent implements OnInit {
   isSaving = false;
   saveError: string | null = null;
   saveSuccess: string | null = null;
+  inventoryRef: number | null = null;
   private productDetailsRequestId = 0;
 
   constructor(
@@ -70,6 +71,7 @@ export class AddProductComponent implements OnInit {
     this.newArrivalQuantity = null;
     this.currentlyProcessingQuantity = 0;
     this.newArrivalLoadError = null;
+    this.inventoryRef = null;
     const requestId = ++this.productDetailsRequestId;
 
     if (!productCode) {
@@ -98,12 +100,15 @@ export class AddProductComponent implements OnInit {
 
       if (orders.status === 'success') {
         const productOrders = orders.value.filter((order) => order.productCode === productCode);
-        this.newArrivalQuantity = productOrders
-          .filter((order) =>
-            order.status.toLowerCase() === 'delivered' &&
-            (order.statusCode === null || order.statusCode === 4)
-          )
+        const deliveredOrders = productOrders.filter((order) =>
+          order.status.toLowerCase() === 'delivered' &&
+          (order.statusCode === null || order.statusCode === 4)
+        );
+        this.newArrivalQuantity = deliveredOrders
           .reduce((total, order) => total + order.productQty, 0);
+        this.inventoryRef = deliveredOrders
+          .map((order) => order.inventoryRef)
+          .find((inventoryRef): inventoryRef is number => inventoryRef !== null) ?? null;
       } else {
         console.error(`Unable to load delivered procurement quantities for "${productCode}".`, orders.error);
         this.newArrivalLoadError = 'Unable to load the delivered order quantity.';
@@ -171,6 +176,10 @@ export class AddProductComponent implements OnInit {
       this.saveError = 'Unable to calculate the remaining quantity.';
       return;
     }
+    if (this.inventoryRef === null) {
+      this.saveError = 'Unable to load the inventory reference.';
+      return;
+    }
     if (this.currentlyProcessingQuantity < 0 || this.remainingQuantity < 0) {
       this.saveError = 'Currently processing cannot exceed the new arrival quantity.';
       return;
@@ -179,6 +188,7 @@ export class AddProductComponent implements OnInit {
     this.isSaving = true;
     this.inventoryService.addInventory({
       productCode: this.selectedProductCode,
+      inventoryRef: this.inventoryRef,
       mrp: this.mrp,
       batchNumber: this.batchNumber.trim(),
       currentlyProcessing: this.currentlyProcessingQuantity,
@@ -205,5 +215,6 @@ export class AddProductComponent implements OnInit {
     this.currentlyProcessingQuantity = 0;
     this.mrp = null;
     this.batchNumber = '';
+    this.inventoryRef = null;
   }
 }

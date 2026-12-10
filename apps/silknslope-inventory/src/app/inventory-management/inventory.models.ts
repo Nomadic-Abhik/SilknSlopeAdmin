@@ -32,6 +32,7 @@ export interface InventoryRecord {
 
 export interface AddInventoryPayload {
   productCode: string;
+  inventoryRef: number;
   mrp: number;
   batchNumber: string;
   currentlyProcessing: number;

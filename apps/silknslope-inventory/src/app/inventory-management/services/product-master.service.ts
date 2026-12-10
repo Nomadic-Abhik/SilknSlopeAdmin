@@ -3,7 +3,7 @@ import { Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 
 import { ProductMasterItem } from '../inventory.models';
-import { getApiBaseUrl } from './api-base-url';
+import { getProcurementApiBaseUrl } from './api-base-url';
 
 interface ProductCodeDto {
   productCode: string;
@@ -21,7 +21,7 @@ interface ProductByCodeDto extends ProductCodeDto {
 
 @Injectable({ providedIn: 'root' })
 export class ProductMasterService {
-  private readonly productMasterUrl = `${getApiBaseUrl()}/ProductMaster`;
+  private readonly productMasterUrl = `${getProcurementApiBaseUrl()}/ProductMaster`;
 
   constructor(private readonly http: HttpClient) {}
 
