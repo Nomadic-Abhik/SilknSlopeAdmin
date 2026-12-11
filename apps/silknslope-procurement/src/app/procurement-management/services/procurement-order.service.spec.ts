@@ -113,6 +113,40 @@ describe('ProcurementOrderService', () => {
     expect(pastOrders).toEqual({ orders: [], totalCount: 0 });
   });
 
+  it('maps ISO and Mongo delivery dates for update binding', () => {
+    let response: unknown;
+    service.getProcurementOrders('active').subscribe((page) => {
+      response = page;
+    });
+
+    const request = httpTestingController.expectOne((httpRequest) =>
+      httpRequest.url === 'http://localhost:5007/api/ProcurementMaster/procurement-orders' &&
+      httpRequest.params.get('currentState') === 'active'
+    );
+    request.flush({
+      _id: { $oid: '6b0e710a6284cc4e7cb55dc6' },
+      supplierName: 'Millatte',
+      productCode: 'S&S-100FDA-100',
+      categoryCode: 'SLP-001',
+      CategoryName: 'Instant Coffee',
+      processCode: 'S&SP-001',
+      ProcessName: 'Fridge Dried',
+      productWeight: 100,
+      productQty: 10,
+      invoiceNo: '',
+      status: 'Stock Updated',
+      orderDate: '2026-12-01T00:00:00.000Z',
+      deliveryDate: { $date: '2026-12-10T00:00:00.000Z' },
+      price: 440,
+      deliveryCharge: 100,
+      tax: 22,
+      misc: 5
+    });
+
+    expect((response as { orders: Array<{ deliveryDate: string }> }).orders[0].deliveryDate)
+      .toBe('2026-12-10');
+  });
+
   it('maps a single procurement order returned without a page wrapper', () => {
     let response: unknown;
     service.getProcurementOrders('active').subscribe((page) => {

@@ -164,8 +164,8 @@ export class ProcurementOrderService {
       productQty,
       invoiceNo: this.getText('invoice number', dto['invoiceNo']),
       status: this.getRequiredText('status', dto['status']),
-      orderDate: this.getText('order date', dto['orderDate']),
-      deliveryDate: this.getText('delivery date', dto['deliveryDate']),
+      orderDate: this.getDateText('order date', dto['orderDate']),
+      deliveryDate: this.getDateText('delivery date', dto['deliveryDate']),
       price,
       deliveryCharge,
       tax,
@@ -188,6 +188,36 @@ export class ProcurementOrderService {
     }
 
     return value.trim();
+  }
+
+  private getDateText(field: string, value: unknown): string {
+    if (value === null || value === undefined || value === '') {
+      return '';
+    }
+
+    const dateValue = typeof value === 'string'
+      ? value
+      : typeof value === 'object' && !Array.isArray(value)
+        ? (value as Record<string, unknown>)['$date']
+        : null;
+
+    if (typeof dateValue !== 'string' || !dateValue.trim()) {
+      return '';
+    }
+
+    const normalized = dateValue.trim();
+    const dateOnly = normalized.match(/^(\d{4}-\d{2}-\d{2})(?:T.*)?$/)?.[1];
+    if (dateOnly) {
+      return dateOnly;
+    }
+
+    const parsed = new Date(normalized);
+    if (!Number.isFinite(parsed.getTime())) {
+      throw new Error(`Procurement orders API returned an invalid ${field}.`);
+    }
+
+    const localDate = new Date(parsed.getTime() - parsed.getTimezoneOffset() * 60000);
+    return localDate.toISOString().slice(0, 10);
   }
 
   private getNumber(field: string, value: unknown, minimum = 0): number {

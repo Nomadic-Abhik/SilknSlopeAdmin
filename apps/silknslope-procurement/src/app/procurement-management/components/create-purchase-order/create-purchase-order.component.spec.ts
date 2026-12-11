@@ -5,6 +5,58 @@ import { ProcurementOrderService } from '../../services/procurement-order.servic
 import { CreatePurchaseOrderComponent } from './create-purchase-order.component';
 
 describe('CreatePurchaseOrderComponent', () => {
+  it('binds the database delivery date for a post-delivery status', async () => {
+    const productMasterService = jasmine.createSpyObj<ProductMasterService>(
+      'ProductMasterService',
+      ['getProductByCode']
+    );
+    productMasterService.getProductByCode.and.returnValue(of({
+      code: 'S&S-50FDA-100',
+      name: 'High & Crest',
+      productHsn: 'HSN-100',
+      productWeight: 50,
+      processCode: 'S&SP-001',
+      processName: 'Fridge Dried',
+      categoryCode: 'SLP-001',
+      categoryName: 'Instant Coffee'
+    }));
+
+    await TestBed.configureTestingModule({
+      imports: [CreatePurchaseOrderComponent],
+      providers: [
+        { provide: ProductMasterService, useValue: productMasterService },
+        { provide: ProcurementOrderService, useValue: {} }
+      ]
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(CreatePurchaseOrderComponent);
+    const component = fixture.componentInstance;
+    fixture.componentRef.setInput('requestToEdit', {
+      orderId: 'order-1',
+      persisted: true,
+      supplierName: 'Millatte',
+      productCode: 'S&S-50FDA-100',
+      categoryCode: 'SLP-001',
+      categoryName: 'Instant Coffee',
+      processCode: 'S&SP-001',
+      processName: 'Fridge Dried',
+      productWeight: 50,
+      productQty: 10,
+      invoiceNo: '',
+      status: 'Stock Updated',
+      orderDate: '2026-12-03',
+      deliveryDate: '2026-12-10',
+      price: 342,
+      deliveryCharge: 100,
+      tax: 17,
+      misc: 5,
+      totalProcurementCost: 3542
+    });
+    fixture.detectChanges();
+
+    expect(component.purchaseOrderForm.controls.deliveryDate.value).toBe('2026-12-10');
+  });
+
   it('calculates total procurement cost from unit price, quantity, and charges', async () => {
     await TestBed.configureTestingModule({
       imports: [CreatePurchaseOrderComponent],

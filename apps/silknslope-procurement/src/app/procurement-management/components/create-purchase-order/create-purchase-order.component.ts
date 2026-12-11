@@ -72,7 +72,7 @@ export class CreatePurchaseOrderComponent implements OnChanges, OnDestroy {
         if (!this.purchaseOrderForm.controls.deliveryDate.value) {
           this.purchaseOrderForm.controls.deliveryDate.setValue(this.getCurrentDate());
         }
-      } else {
+      } else if (!this.isPostDeliveryStatus(status)) {
         this.purchaseOrderForm.controls.deliveryDate.setValue('');
       }
     });
@@ -340,7 +340,7 @@ export class CreatePurchaseOrderComponent implements OnChanges, OnDestroy {
   }
 
   private isDeliveredStatus(status: string): boolean {
-    const normalizedStatus = status.trim().toLowerCase();
+    const normalizedStatus = this.normalizeStatus(status);
     return normalizedStatus === '4' || normalizedStatus === 'delivered';
   }
 
@@ -349,8 +349,20 @@ export class CreatePurchaseOrderComponent implements OnChanges, OnDestroy {
       if (!this.purchaseOrderForm.controls.deliveryDate.value) {
         this.purchaseOrderForm.controls.deliveryDate.setValue(this.getCurrentDate());
       }
-    } else {
+    } else if (!this.isPostDeliveryStatus(status)) {
       this.purchaseOrderForm.controls.deliveryDate.setValue('');
     }
+  }
+
+  private isPostDeliveryStatus(status: string): boolean {
+    const normalizedStatus = this.normalizeStatus(status);
+    return normalizedStatus === 'stockupdated' ||
+      normalizedStatus === 'paymentprocessing' ||
+      normalizedStatus === 'accountedclosed' ||
+      normalizedStatus === 'accountclosed';
+  }
+
+  private normalizeStatus(status: string): string {
+    return status.trim().toLowerCase().replace(/[\s_&-]+/g, '');
   }
 }
