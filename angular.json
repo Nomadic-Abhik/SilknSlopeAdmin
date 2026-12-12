@@ -95,7 +95,21 @@
 									"maximumError": "8kB"
 								}
 							],
-							"outputHashing": "all"
+							"outputHashing": "all",
+							"assets": [
+								{
+									"glob": "**/*",
+									"input": "apps/silknslope-unified/public",
+									"ignore": [
+										"federation.manifest.json",
+										"federation.manifest.prod.json"
+									]
+								},
+								{
+									"glob": "federation.manifest.json",
+									"input": "apps/silknslope-unified/public-prod"
+								}
+							]
 						},
 						"development": {
 							"optimization": false,

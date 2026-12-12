@@ -1,0 +1,10 @@
+{
+    "globalHeaders": {
+        "Access-Control-Allow-Origin": "https://brave-island-0d36a2800.8.azurestaticapps.net",
+            "Access-Control-Allow-Methods": "GET, OPTIONS"
+    },
+    "mimeTypes": {
+        ".json": "application/json",
+            ".js": "text/javascript"
+    }
+}
