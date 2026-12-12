@@ -1,7 +1,8 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, isDevMode } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { ProductMasterItem } from '../models/purchase-order.model';
+import { getProcurementApiBaseUrl } from './api-base-url';
 
 interface ProductCodeDto {
   productCode: string;
@@ -17,18 +18,9 @@ interface ProductByCodeDto extends ProductCodeDto {
   CategoryName: string;
 }
 
-function getApiBaseUrl(): string {
-  switch (isDevMode()) {
-    case true:
-      return 'http://localhost:5007/api';
-    default:
-      return '/api';
-  }
-}
-
 @Injectable({ providedIn: 'root' })
 export class ProductMasterService {
-  private readonly productMasterUrl = `${getApiBaseUrl()}/ProductMaster`;
+  private readonly productMasterUrl = `${getProcurementApiBaseUrl()}/ProductMaster`;
 
   constructor(private readonly http: HttpClient) {}
 

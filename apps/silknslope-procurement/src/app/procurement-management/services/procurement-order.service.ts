@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable, isDevMode } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import {
   PurchaseOrderDetails,
@@ -7,6 +7,7 @@ import {
   ProcurementRequest,
   UpdateProcurementOrderPayload
 } from '../models/purchase-order.model';
+import { getProcurementApiBaseUrl } from './api-base-url';
 
 export type ProcurementRequestState = 'active' | 'past';
 
@@ -14,12 +15,8 @@ interface ProcurementStatusDto {
   status: string;
 }
 
-function getApiBaseUrl(): string {
-  return isDevMode() ? 'http://localhost:5007/api' : '/api';
-}
-
 function getProcurementMasterUrl(): string {
-  return `${getApiBaseUrl()}/ProcurementMaster`;
+  return `${getProcurementApiBaseUrl()}/ProcurementMaster`;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -28,7 +25,7 @@ export class ProcurementOrderService {
 
   getProcurementStatuses(): Observable<string[]> {
     return this.http.get<ProcurementStatusDto[] | ProcurementStatusDto>(
-      `${getApiBaseUrl()}/ProcurementMaster/procurement-status`
+      `${getProcurementApiBaseUrl()}/ProcurementMaster/procurement-status`
     ).pipe(
       map((statuses) => {
         if (!statuses || typeof statuses !== 'object') {

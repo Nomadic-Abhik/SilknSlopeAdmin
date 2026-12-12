@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Injectable, isDevMode } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
+import { getProcurementApiBaseUrl } from './api-base-url';
 
 export interface ActiveProcurementOrder {
   productCode: string;
@@ -18,7 +19,7 @@ interface ActiveProcurementOrdersPage {
 }
 
 const PROCUREMENT_ORDERS_PAGE_SIZE = 50;
-const ACTIVE_ORDERS_API_BASE_URL = isDevMode() ? 'http://localhost:5007/api' : '/api';
+const ACTIVE_ORDERS_API_BASE_URL = getProcurementApiBaseUrl();
 const PROCUREMENT_ORDERS_URL = `${ACTIVE_ORDERS_API_BASE_URL}/ProcurementMaster/procurement-orders`;
 
 @Injectable({ providedIn: 'root' })

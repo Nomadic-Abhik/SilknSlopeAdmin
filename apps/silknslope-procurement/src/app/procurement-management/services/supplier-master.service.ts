@@ -1,18 +1,14 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, isDevMode } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
+import { getProcurementApiBaseUrl } from './api-base-url';
 
 interface SupplierDto {
   supplierName?: string;
 }
 
 function getSupplierMasterUrl(): string {
-  switch (isDevMode()) {
-    case true:
-      return 'http://localhost:5007/api/SupplierMaster';
-    default:
-      return '/api/SupplierMaster';
-  }
+  return `${getProcurementApiBaseUrl()}/SupplierMaster`;
 }
 
 @Injectable({ providedIn: 'root' })

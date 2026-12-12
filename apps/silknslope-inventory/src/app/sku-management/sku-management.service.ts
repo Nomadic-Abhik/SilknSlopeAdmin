@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 
 import { ProductMasterEntry } from './sku.models';
+import { getSkuManagementApiUrl } from '../inventory-management/services/api-base-url';
 
 export enum ProductSkuStatus {
   Active = 0,
@@ -23,7 +24,7 @@ interface ProductSkuDto {
   modifiedOn?: string;
 }
 
-const SKU_MANAGEMENT_API_URL = 'http://localhost:5220/api/SkuManagement';
+const SKU_MANAGEMENT_API_URL = getSkuManagementApiUrl();
 
 @Injectable({ providedIn: 'root' })
 export class SkuManagementService {
