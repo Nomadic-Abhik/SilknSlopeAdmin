@@ -9,7 +9,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'angular.json'
-      - '.github/workflows/azure-static-web-apps-unified.yml' # This workflow file
+      - '.github/workflows/azure-static-web-apps-brave-island-0d36a2800.yml' # This workflow file
   workflow_dispatch: # Allows manual runs from the GitHub Actions tab
 
 jobs:
