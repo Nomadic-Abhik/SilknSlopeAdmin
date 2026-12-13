@@ -172,7 +172,7 @@ describe('OrderService', () => {
     service.updateOrder('order-1', payload).subscribe();
 
     const request = httpTestingController.expectOne(
-      'http://localhost:5146/api/OrderMaster/orders/order-1'
+      'http://localhost:5146/api/OrderManagement/edit-order/order-1'
     );
     expect(request.request.method).toBe('PUT');
     expect(request.request.body).toEqual(payload);

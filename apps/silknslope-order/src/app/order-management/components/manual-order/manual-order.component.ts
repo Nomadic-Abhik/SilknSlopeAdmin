@@ -325,6 +325,13 @@ export class ManualOrderComponent implements OnInit {
     if (this.items.length === 0) {
       this.items.push(this.createItemForm());
     }
+
+    this.orderForm.disable();
+    this.orderForm.controls.phone.enable();
+    this.orderForm.controls.platformOrderId.enable();
+    this.orderForm.controls.shipmentId.enable();
+    this.orderForm.controls.orderStatusId.enable();
+    this.orderForm.controls.items.enable();
   }
 
   private reindexProductDetails(): void {

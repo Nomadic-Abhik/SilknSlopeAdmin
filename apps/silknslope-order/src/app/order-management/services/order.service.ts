@@ -203,7 +203,7 @@ export class OrderService {
 
   updateOrder(orderId: string, payload: CreateOrderPayload): Observable<unknown> {
     return this.http.put<unknown>(
-      `${this.orderUrl}/orders/${encodeURIComponent(orderId)}`,
+      `${getOrderApiBaseUrl()}/OrderManagement/edit-order/${encodeURIComponent(orderId)}`,
       payload
     );
   }
