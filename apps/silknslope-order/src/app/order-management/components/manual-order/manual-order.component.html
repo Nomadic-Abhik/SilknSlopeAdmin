@@ -23,7 +23,7 @@
       <div class="form-grid">
         <div>
           <label for="customer-name">Customer name</label>
-          <input id="customer-name" type="text" formControlName="customerName" autocomplete="name" />
+          <input id="customer-name" type="text" formControlName="customerName" autocomplete="name" required />
           @if (orderForm.controls.customerName.touched && orderForm.controls.customerName.invalid) {
             <span class="field-error">Enter a customer name.</span>
           }
@@ -39,7 +39,8 @@
               type="tel"
               formControlName="phone"
               autocomplete="tel"
-              placeholder="98765 43210" />
+              placeholder="98765 43210"
+              required />
           </div>
           @if (orderForm.controls.phone.touched && orderForm.controls.phone.invalid) {
             <span class="field-error">Enter a valid 10-digit Indian mobile number.</span>
@@ -47,7 +48,7 @@
         </div>
         <div>
           <label for="email-id">Email ID</label>
-          <input id="email-id" type="email" formControlName="emailId" autocomplete="email" />
+          <input id="email-id" type="email" formControlName="emailId" autocomplete="email" required />
           @if (orderForm.controls.emailId.touched && orderForm.controls.emailId.invalid) {
             <span class="field-error">Enter a valid email address.</span>
           }
@@ -61,13 +62,10 @@
         <div>
           <label for="platform-order-id">PlatformOrderId</label>
           <input id="platform-order-id" type="text" formControlName="platformOrderId" />
-          @if (orderForm.controls.platformOrderId.touched && orderForm.controls.platformOrderId.invalid) {
-            <span class="field-error">Enter a platform order ID.</span>
-          }
         </div>
         <div>
           <label for="order-status">Order status</label>
-          <select id="order-status" formControlName="orderStatusId">
+          <select id="order-status" formControlName="orderStatusId" required>
             <option value="" disabled>Select status</option>
             @for (status of orderStatuses; track status.id) {
               <option [value]="status.id">{{ status.name }}</option>
@@ -76,10 +74,13 @@
           @if (statusLoadError) {
             <span class="field-error" role="alert">{{ statusLoadError }}</span>
           }
+          @if (orderForm.controls.orderStatusId.touched && orderForm.controls.orderStatusId.invalid) {
+            <span class="field-error">Select an order status.</span>
+          }
         </div>
         <div>
           <label for="order-source">Order source</label>
-          <select id="order-source" formControlName="orderSourceId">
+          <select id="order-source" formControlName="orderSourceId" required>
             <option value="" disabled>Select source</option>
             @for (source of orderSources; track source.id) {
               <option [value]="source.id">{{ source.name }}</option>
@@ -88,10 +89,13 @@
           @if (sourceLoadError) {
             <span class="field-error" role="alert">{{ sourceLoadError }}</span>
           }
+          @if (orderForm.controls.orderSourceId.touched && orderForm.controls.orderSourceId.invalid) {
+            <span class="field-error">Select an order source.</span>
+          }
         </div>
         <div>
           <label for="payment-type">Payment type</label>
-          <select id="payment-type" formControlName="paymentTypeId">
+          <select id="payment-type" formControlName="paymentTypeId" required>
             <option value="" disabled>Select payment type</option>
             @for (paymentType of paymentTypes; track paymentType.id) {
               <option [value]="paymentType.id">{{ paymentType.name }}</option>
@@ -100,13 +104,13 @@
           @if (paymentTypeLoadError) {
             <span class="field-error" role="alert">{{ paymentTypeLoadError }}</span>
           }
+          @if (orderForm.controls.paymentTypeId.touched && orderForm.controls.paymentTypeId.invalid) {
+            <span class="field-error">Select a payment type.</span>
+          }
         </div>
         <div>
           <label for="shipment-id">Shipment ID</label>
           <input id="shipment-id" type="text" formControlName="shipmentId" />
-          @if (orderForm.controls.shipmentId.touched && orderForm.controls.shipmentId.invalid) {
-            <span class="field-error">Enter a shipment ID.</span>
-          }
         </div>
       </div>
     </section>
@@ -136,6 +140,7 @@
                   [id]="'product-code-' + index"
                   formControlName="productCode"
                   #productCodeSelect
+                  required
                   (change)="selectProductCode(index, productCodeSelect.value)">
                   <option value="" disabled>Select product code</option>
                   @for (code of productCodes; track code.value) {
@@ -144,6 +149,9 @@
                 </select>
                 @if (productCodeLoadError) {
                   <span class="field-error" role="alert">{{ productCodeLoadError }}</span>
+                }
+                @if (item.get('productCode')?.touched && item.get('productCode')?.invalid) {
+                  <span class="field-error">Select a product code.</span>
                 }
               </div>
 
@@ -162,8 +170,25 @@
                     <input [id]="'product-weight-' + index" type="number" formControlName="productWeight" readonly />
                   </div>
                   <div>
+                    <label [for]="'batch-number-' + index">Batch number</label>
+                    <select
+                      [id]="'batch-number-' + index"
+                      formControlName="batchNumber"
+                      #batchNumberSelect
+                      required
+                      (change)="selectBatch(index, batchNumberSelect.value)">
+                      <option value="" disabled>Select batch number</option>
+                      @for (option of inventoryOptions.get(index); track option.batchNumber) {
+                        <option [value]="option.batchNumber">{{ option.batchNumber }}</option>
+                      }
+                    </select>
+                    @if (item.get('batchNumber')?.touched && item.get('batchNumber')?.invalid) {
+                      <span class="field-error">Select a batch number.</span>
+                    }
+                  </div>
+                  <div>
                     <label [for]="'mrp-' + index">MRP (INR)</label>
-                    <input [id]="'mrp-' + index" type="number" min="0" step="0.01" formControlName="mrp" readonly />
+                    <input [id]="'mrp-' + index" type="text" formControlName="mrp" readonly />
                   </div>
                 </div>
 
@@ -174,7 +199,7 @@
                   </div>
                   <div>
                     <label [for]="'selling-price-' + index">Selling price (INR)</label>
-                    <input [id]="'selling-price-' + index" type="number" min="0" step="0.01" formControlName="sellingPrice" />
+                    <input [id]="'selling-price-' + index" type="number" min="0" step="0.01" formControlName="sellingPrice" readonly />
                   </div>
                   <div>
                     <label [for]="'quantity-' + index">Quantity</label>

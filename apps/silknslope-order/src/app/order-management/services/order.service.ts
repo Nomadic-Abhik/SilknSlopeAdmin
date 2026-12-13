@@ -1,8 +1,9 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { EMPTY, expand, forkJoin, map, Observable, reduce } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import {
   CreateOrderPayload,
+  InventoryOption,
   Order,
   OrderOptions,
   OrderSource,
@@ -43,18 +44,6 @@ interface ProductDto {
   price?: number | string;
 }
 
-interface ProcurementProductDto {
-  productCode?: string;
-  Price?: number | string;
-  price?: number | string;
-}
-
-interface ProcurementProductPage {
-  items: ProcurementProductDto[];
-  pageNumber: number;
-  hasMore: boolean;
-}
-
 interface OrderDto {
   orderId?: string;
   _id?: string;
@@ -78,6 +67,7 @@ interface OrderDto {
     productName?: string;
     productHsn?: string;
     productWeight?: number | string;
+    batchNumber?: string;
     mrp?: number | string;
     quantity?: number | string;
     discountPercent?: number | string;
@@ -91,9 +81,18 @@ interface OrderDto {
 export class OrderService {
   private readonly orderUrl = `${getOrderApiBaseUrl()}/OrderMaster`;
   private readonly productUrl = `${getProductApiBaseUrl()}/ProductMaster`;
-  private readonly procurementUrl = `${getProductApiBaseUrl()}/ProcurementMaster`;
 
   constructor(private readonly http: HttpClient) {}
+
+  getInventoryOptions(productCode: string): Observable<InventoryOption[]> {
+    let params = new HttpParams().set('productCode', productCode);
+    return this.http.get<unknown>(
+      `${getOrderApiBaseUrl()}/OrderManagement/fetch-inventory-options`,
+      { params }
+    ).pipe(
+      map((response) => this.toInventoryOptions(response))
+    );
+  }
 
   getOrderOptions(): Observable<OrderOptions> {
     return this.http.get<OrderOptionsDto>(
@@ -144,13 +143,10 @@ export class OrderService {
   }
 
   getProductByCode(productCode: string): Observable<ProductDetails> {
-    return forkJoin({
-      productResponse: this.http.get<ProductDto[] | ProductDto>(
-        `${this.productUrl}/${encodeURIComponent(productCode)}`
-      ),
-      procurementProduct: this.getProcurementProductByCode(productCode)
-    }).pipe(
-      map(({ productResponse, procurementProduct }) => {
+    return this.http.get<ProductDto[] | ProductDto>(
+      `${this.productUrl}/${encodeURIComponent(productCode)}`
+    ).pipe(
+      map((productResponse) => {
         const product = Array.isArray(productResponse) ? productResponse[0] : productResponse;
         if (!product) {
           throw new Error(`No product details found for "${productCode}".`);
@@ -170,73 +166,10 @@ export class OrderService {
           name,
           productHsn,
           productWeight,
-          price: procurementProduct.price
+          price: 0
         };
       })
     );
-  }
-
-  private getProcurementProductByCode(productCode: string): Observable<{ price: number }> {
-    return this.getProcurementProductPage(1).pipe(
-      expand((page) => page.hasMore ? this.getProcurementProductPage(page.pageNumber + 1) : EMPTY),
-      reduce((items, page) => items.concat(page.items), [] as ProcurementProductDto[]),
-      map((items) => {
-        const item = items.find((candidate) =>
-          candidate.productCode?.trim() === productCode.trim()
-        );
-        const price = Number(item?.Price ?? item?.price);
-        if (!item || !Number.isFinite(price) || price < 0) {
-          throw new Error(`Procurement API returned no valid price for "${productCode}".`);
-        }
-
-        return { price };
-      })
-    );
-  }
-
-  private getProcurementProductPage(pageNumber: number): Observable<ProcurementProductPage> {
-    const params = new HttpParams()
-      .set('currentState', 'active')
-      .set('pageNumber', pageNumber)
-      .set('pageSize', 50);
-
-    return this.http.get<unknown>(
-      `${this.procurementUrl}/procurement-orders`,
-      { params }
-    ).pipe(
-      map((response) => this.toProcurementProductPage(response, pageNumber))
-    );
-  }
-
-  private toProcurementProductPage(
-    response: unknown,
-    pageNumber: number
-  ): ProcurementProductPage {
-    if (Array.isArray(response)) {
-      return {
-        items: response as ProcurementProductDto[],
-        pageNumber,
-        hasMore: false
-      };
-    }
-
-    if (!response || typeof response !== 'object') {
-      throw new Error('Procurement API returned an invalid product page.');
-    }
-
-    const page = response as {
-      items?: unknown;
-      totalCount?: unknown;
-    };
-    if (!Array.isArray(page.items) || typeof page.totalCount !== 'number') {
-      throw new Error('Procurement API returned an invalid product page.');
-    }
-
-    return {
-      items: page.items as ProcurementProductDto[],
-      pageNumber,
-      hasMore: pageNumber * 50 < page.totalCount
-    };
   }
 
   getOrders(pageNumber = 1, pageSize = 10, search = ''): Observable<OrdersPage> {
@@ -309,6 +242,27 @@ export class OrderService {
       }
 
       return { id: String(value), name };
+    });
+  }
+
+  private toInventoryOptions(response: unknown): InventoryOption[] {
+    if (!Array.isArray(response)) {
+      throw new Error('Inventory options API returned an invalid response.');
+    }
+
+    return response.map((option, index) => {
+      if (!option || typeof option !== 'object') {
+        throw new Error(`Inventory options API returned an invalid item at index ${index + 1}.`);
+      }
+
+      const value = option as { batchNumber?: unknown; mrp?: unknown };
+      const batchNumber = typeof value.batchNumber === 'string' ? value.batchNumber.trim() : '';
+      const mrp = Number(value.mrp);
+      if (!batchNumber || !Number.isFinite(mrp) || mrp < 0) {
+        throw new Error(`Inventory options API returned an invalid item at index ${index + 1}.`);
+      }
+
+      return { batchNumber, mrp };
     });
   }
 
@@ -395,6 +349,7 @@ export class OrderService {
         productName: item.productName ?? '',
         productHsn: item.productHsn ?? '',
         productWeight: Number(item.productWeight ?? 0),
+        batchNumber: item.batchNumber ?? '',
         mrp: Number(item.mrp ?? 0),
         quantity: Number(item.quantity ?? 0),
         discountPercent: Number(item.discountPercent ?? 0),

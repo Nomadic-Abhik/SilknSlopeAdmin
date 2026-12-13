@@ -20,6 +20,11 @@ export interface ProductCodeOption {
   categoryName: string;
 }
 
+export interface InventoryOption {
+  batchNumber: string;
+  mrp: number;
+}
+
 export interface OrderOptions {
   orderStatuses: OrderStatus[];
   orderSources: OrderSource[];
@@ -32,6 +37,7 @@ export interface OrderItem {
   productName: string;
   productHsn: string;
   productWeight: number;
+  batchNumber: string;
   mrp: number;
   quantity: number;
   discountPercent: number;

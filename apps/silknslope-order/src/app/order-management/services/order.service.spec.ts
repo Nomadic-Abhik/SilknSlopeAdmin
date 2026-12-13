@@ -73,7 +73,29 @@ describe('OrderService', () => {
     request.flush({ orders: [], totalCount: 0 });
   });
 
-  it('loads product details from the product master and procurement master', () => {
+  it('loads inventory batch options for a product code', () => {
+    let options: unknown;
+    service.getInventoryOptions('S&S-100FDA-50').subscribe((result) => {
+      options = result;
+    });
+
+    const request = httpTestingController.expectOne((candidate) =>
+      candidate.url === 'http://localhost:5146/api/OrderManagement/fetch-inventory-options' &&
+      candidate.params.get('productCode') === 'S&S-100FDA-50'
+    );
+    expect(request.request.method).toBe('GET');
+    request.flush([
+      { batchNumber: 'QWERTY', mrp: 987 },
+      { batchNumber: 'Qwerty1', mrp: 234 }
+    ]);
+
+    expect(options).toEqual([
+      { batchNumber: 'QWERTY', mrp: 987 },
+      { batchNumber: 'Qwerty1', mrp: 234 }
+    ]);
+  });
+
+  it('loads product details from the product master response', () => {
     let product: unknown;
     service.getProductByCode('FDA-100').subscribe((details) => {
       product = details;
@@ -82,22 +104,11 @@ describe('OrderService', () => {
     const productRequest = httpTestingController.expectOne(
       'http://localhost:5007/api/ProductMaster/FDA-100'
     );
-    const procurementRequest = httpTestingController.expectOne((candidate) =>
-      candidate.url === 'http://localhost:5007/api/ProcurementMaster/procurement-orders' &&
-      candidate.params.get('currentState') === 'active' &&
-      candidate.params.get('pageNumber') === '1' &&
-      candidate.params.get('pageSize') === '50'
-    );
-
-    productRequest.flush([{
+    productRequest.flush({
       productCode: 'FDA-100',
       productName: 'Classic Linen Shirt',
       HSNCode: '620520',
       productWeight: 250
-    }]);
-    procurementRequest.flush({
-      items: [{ productCode: 'FDA-100', Price: 1200 }],
-      totalCount: 1
     });
 
     expect(product).toEqual({
@@ -105,7 +116,7 @@ describe('OrderService', () => {
       name: 'Classic Linen Shirt',
       productHsn: '620520',
       productWeight: 250,
-      price: 1200
+      price: 0
     });
   });
 

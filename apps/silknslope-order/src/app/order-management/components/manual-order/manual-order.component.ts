@@ -3,6 +3,7 @@ import { AbstractControl, FormArray, FormBuilder, ReactiveFormsModule, Validator
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   CreateOrderPayload,
+  InventoryOption,
   Order,
   OrderSource,
   OrderStatus,
@@ -33,9 +34,12 @@ export class ManualOrderComponent implements OnInit {
     orderStatusId: ['', Validators.required],
     orderSourceId: ['', Validators.required],
     paymentTypeId: ['', Validators.required],
-    shipmentId: ['', Validators.required],
-    platformOrderId: ['', Validators.required],
-    items: this.formBuilder.array([this.createItemForm()])
+    shipmentId: [''],
+    platformOrderId: [''],
+    items: this.formBuilder.array(
+      [this.createItemForm()],
+      [Validators.required, Validators.minLength(1)]
+    )
   });
 
   orderStatuses: OrderStatus[] = [];
@@ -52,6 +56,7 @@ export class ManualOrderComponent implements OnInit {
   orderId: string | null = null;
   orderLoading = false;
   readonly productDetails = new Map<number, ProductDetails>();
+  readonly inventoryOptions = new Map<number, InventoryOption[]>();
 
   get items(): FormArray {
     return this.orderForm.controls.items;
@@ -88,16 +93,24 @@ export class ManualOrderComponent implements OnInit {
     if (this.items.length > 1) {
       this.items.removeAt(index);
       this.reindexProductDetails();
+      this.reindexInventoryOptions();
     }
   }
 
-  selectProductCode(index: number, productCode: string): void {
+  selectProductCode(
+    index: number,
+    productCode: string,
+    existingBatchNumber = '',
+    existingMrp = 0
+  ): void {
     this.productDetails.delete(index);
+    this.inventoryOptions.delete(index);
     const item = this.items.at(index);
     item.patchValue({
       productName: '',
       productHsn: '',
       productWeight: 0,
+      batchNumber: '',
       mrp: 0,
       sellingPrice: 0,
       subTotal: 0
@@ -107,6 +120,27 @@ export class ManualOrderComponent implements OnInit {
     if (!productCode) {
       return;
     }
+
+    this.orderService.getInventoryOptions(productCode).subscribe({
+      next: (options) => {
+        if (this.items.at(index).get('productCode')?.value !== productCode) {
+          return;
+        }
+
+        this.inventoryOptions.set(index, options);
+        const selectedOption = options.find((option) =>
+          option.batchNumber === existingBatchNumber
+        );
+        item.patchValue({
+          batchNumber: selectedOption?.batchNumber ?? existingBatchNumber,
+          mrp: selectedOption?.mrp ?? existingMrp
+        });
+      },
+      error: (error: unknown) => {
+        console.error(`Unable to load inventory options for "${productCode}".`, error);
+        this.productDetailsLoadError = 'Unable to load the selected product inventory options.';
+      }
+    });
 
     this.orderService.getProductByCode(productCode).subscribe({
       next: (details) => {
@@ -119,9 +153,8 @@ export class ManualOrderComponent implements OnInit {
           productName: details.name,
           productHsn: details.productHsn,
           productWeight: details.productWeight,
-          mrp: details.price,
-          sellingPrice: details.price,
-          subTotal: details.price
+          sellingPrice: 0,
+          subTotal: 0
         });
         this.updateSubTotal(item);
       },
@@ -160,6 +193,7 @@ export class ManualOrderComponent implements OnInit {
         productName: item.productName,
         productHsn: item.productHsn,
         productWeight: Number(item.productWeight),
+        batchNumber: item.batchNumber,
         mrp: Number(item.mrp),
         quantity: Number(item.quantity),
         discountPercent: Number(item.discountPercent),
@@ -196,6 +230,7 @@ export class ManualOrderComponent implements OnInit {
       productName: ['', Validators.required],
       productHsn: ['', Validators.required],
       productWeight: [0, [Validators.required, Validators.min(1)]],
+      batchNumber: ['', Validators.required],
       mrp: [0, [Validators.required, Validators.min(0)]],
       quantity: [1, [Validators.required, Validators.min(1)]],
       discountPercent: [0, [Validators.required, Validators.min(0), Validators.max(100)]],
@@ -205,16 +240,27 @@ export class ManualOrderComponent implements OnInit {
 
     itemForm.controls.quantity.valueChanges.subscribe(() => this.updateSubTotal(itemForm));
     itemForm.controls.discountPercent.valueChanges.subscribe(() => this.updateSubTotal(itemForm));
-    itemForm.controls.sellingPrice.valueChanges.subscribe(() => this.updateSubTotal(itemForm));
+    itemForm.controls.mrp.valueChanges.subscribe(() => this.updateSubTotal(itemForm));
     return itemForm;
+  }
+
+  selectBatch(index: number, batchNumber: string): void {
+    const option = this.inventoryOptions.get(index)?.find((candidate) =>
+      candidate.batchNumber === batchNumber
+    );
+    this.items.at(index).patchValue({
+      mrp: option?.mrp ?? 0
+    });
   }
 
   private updateSubTotal(itemForm: AbstractControl): void {
     const quantity = Number(itemForm.get('quantity')?.value);
     const discountPercent = Number(itemForm.get('discountPercent')?.value);
-    const sellingPrice = Number(itemForm.get('sellingPrice')?.value);
-    const discountMultiplier = Math.max(0, 1 - discountPercent / 100);
-    const subTotal = Math.round((quantity * sellingPrice * discountMultiplier + Number.EPSILON) * 100) / 100;
+    const mrp = Number(itemForm.get('mrp')?.value);
+    const discountAmount = mrp * (discountPercent / 100);
+    const sellingPrice = Math.round((mrp - discountAmount + Number.EPSILON) * 100) / 100;
+    const subTotal = Math.round((quantity * sellingPrice + Number.EPSILON) * 100) / 100;
+    itemForm.get('sellingPrice')?.setValue(sellingPrice);
     itemForm.get('subTotal')?.setValue(subTotal);
   }
 
@@ -274,13 +320,7 @@ export class ManualOrderComponent implements OnInit {
     order.items.forEach((item, index) => {
       this.items.push(this.createItemForm());
       this.items.at(index).patchValue(item);
-      this.productDetails.set(index, {
-        code: item.productCode,
-        name: item.productName,
-        productHsn: item.productHsn,
-        productWeight: item.productWeight,
-        price: item.mrp
-      });
+      this.selectProductCode(index, item.productCode, item.batchNumber, item.mrp);
     });
     if (this.items.length === 0) {
       this.items.push(this.createItemForm());
@@ -293,5 +333,13 @@ export class ManualOrderComponent implements OnInit {
       .map(([, value]) => value);
     this.productDetails.clear();
     details.forEach((value, index) => this.productDetails.set(index, value));
+  }
+
+  private reindexInventoryOptions(): void {
+    const options = [...this.inventoryOptions.entries()]
+      .sort(([first], [second]) => first - second)
+      .map(([, value]) => value);
+    this.inventoryOptions.clear();
+    options.forEach((value, index) => this.inventoryOptions.set(index, value));
   }
 }
