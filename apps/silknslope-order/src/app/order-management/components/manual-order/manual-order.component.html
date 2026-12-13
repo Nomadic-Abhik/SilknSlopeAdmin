@@ -1,43 +1,248 @@
-<section class="panel manual-order" aria-labelledby="manual-order-title">
-  <header class="panel-header">
+<main class="order-page">
+  <header class="page-header">
     <div>
-      <p class="eyebrow">Order entry</p>
-      <h2 id="manual-order-title">Create manual order</h2>
-      <p class="panel-description">Enter the customer and delivery details to add an order.</p>
+      <p class="eyebrow">SilknSlope Admin / Orders</p>
+      <h1>{{ orderId ? 'Order details' : 'Create manual order' }}</h1>
+      <p class="page-description">
+        {{ orderId ? 'Update the selected order details.' : 'Add customer and line-item details for a manual order.' }}
+      </p>
     </div>
-    <span class="step-number" aria-hidden="true">01</span>
+    <button type="button" class="secondary-button" (click)="cancel()">Back to orders</button>
   </header>
 
-  <form [formGroup]="orderForm" (ngSubmit)="createOrder()" novalidate>
-    <label for="customer">Customer name</label>
-    <input id="customer" type="text" formControlName="customer" placeholder="e.g. Northstar Retail" autocomplete="organization" />
-    @if (orderForm.controls.customer.touched && orderForm.controls.customer.hasError('required')) {
-      <span class="field-error">Enter a customer name.</span>
-    }
+  @if (orderLoadError) {
+    <p class="field-error" role="alert">{{ orderLoadError }}</p>
+  }
+  @if (orderLoading) {
+    <p role="status">Loading order...</p>
+  }
 
-    <label for="product">Product</label>
-    <input id="product" type="text" formControlName="product" placeholder="e.g. Classic linen shirt" />
-    @if (orderForm.controls.product.touched && orderForm.controls.product.hasError('required')) {
-      <span class="field-error">Enter a product.</span>
-    }
+  <form [formGroup]="orderForm" (ngSubmit)="saveOrder()" novalidate>
+    <section class="panel">
+      <h2>Customer details</h2>
+      <div class="form-grid">
+        <div>
+          <label for="customer-name">Customer name</label>
+          <input id="customer-name" type="text" formControlName="customerName" autocomplete="name" required />
+          @if (orderForm.controls.customerName.touched && orderForm.controls.customerName.invalid) {
+            <span class="field-error">Enter a customer name.</span>
+          }
+        </div>
+        <div>
+          <label for="phone">Phone</label>
+          <div class="phone-row">
+            <select id="country-code" formControlName="countryCode" aria-label="Country code">
+              <option value="+91">+91</option>
+            </select>
+            <input
+              id="phone"
+              type="tel"
+              formControlName="phone"
+              autocomplete="tel"
+              placeholder="98765 43210"
+              required />
+          </div>
+          @if (orderForm.controls.phone.touched && orderForm.controls.phone.invalid) {
+            <span class="field-error">Enter a valid 10-digit Indian mobile number.</span>
+          }
+        </div>
+        <div>
+          <label for="email-id">Email ID</label>
+          <input id="email-id" type="email" formControlName="emailId" autocomplete="email" required />
+          @if (orderForm.controls.emailId.touched && orderForm.controls.emailId.invalid) {
+            <span class="field-error">Enter a valid email address.</span>
+          }
+        </div>
+      </div>
+    </section>
 
-    <div class="form-row">
-      <div>
-        <label for="quantity">Quantity</label>
-        <input id="quantity" type="number" formControlName="quantity" min="1" />
-        @if (orderForm.controls.quantity.touched && orderForm.controls.quantity.invalid) {
-          <span class="field-error">Quantity must be at least 1.</span>
+    <section class="panel">
+      <h2>Order details</h2>
+      <div class="form-grid">
+        <div>
+          <label for="platform-order-id">PlatformOrderId</label>
+          <input id="platform-order-id" type="text" formControlName="platformOrderId" />
+        </div>
+        <div>
+          <label for="order-status">Order status</label>
+          <select id="order-status" formControlName="orderStatusId" required>
+            <option value="" disabled>Select status</option>
+            @for (status of orderStatuses; track status.id) {
+              <option [value]="status.id">{{ status.name }}</option>
+            }
+          </select>
+          @if (statusLoadError) {
+            <span class="field-error" role="alert">{{ statusLoadError }}</span>
+          }
+          @if (orderForm.controls.orderStatusId.touched && orderForm.controls.orderStatusId.invalid) {
+            <span class="field-error">Select an order status.</span>
+          }
+        </div>
+        <div>
+          <label for="order-source">Order source</label>
+          <select id="order-source" formControlName="orderSourceId" required>
+            <option value="" disabled>Select source</option>
+            @for (source of orderSources; track source.id) {
+              <option [value]="source.id">{{ source.name }}</option>
+            }
+          </select>
+          @if (sourceLoadError) {
+            <span class="field-error" role="alert">{{ sourceLoadError }}</span>
+          }
+          @if (orderForm.controls.orderSourceId.touched && orderForm.controls.orderSourceId.invalid) {
+            <span class="field-error">Select an order source.</span>
+          }
+        </div>
+        <div>
+          <label for="payment-type">Payment type</label>
+          <select id="payment-type" formControlName="paymentTypeId" required>
+            <option value="" disabled>Select payment type</option>
+            @for (paymentType of paymentTypes; track paymentType.id) {
+              <option [value]="paymentType.id">{{ paymentType.name }}</option>
+            }
+          </select>
+          @if (paymentTypeLoadError) {
+            <span class="field-error" role="alert">{{ paymentTypeLoadError }}</span>
+          }
+          @if (orderForm.controls.paymentTypeId.touched && orderForm.controls.paymentTypeId.invalid) {
+            <span class="field-error">Select a payment type.</span>
+          }
+        </div>
+        <div>
+          <label for="shipment-id">Shipment ID</label>
+          <input id="shipment-id" type="text" formControlName="shipmentId" />
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <h2>Order items</h2>
+          <p>Add one or more products to this order.</p>
+        </div>
+        <button type="button" class="secondary-button" (click)="addItem()">Add item</button>
+      </div>
+
+      <div formArrayName="items">
+        @for (item of items.controls; track item; let index = $index) {
+          <div class="item-card" [formGroupName]="index">
+            <div class="item-heading">
+              <h3>Item {{ index + 1 }}</h3>
+              @if (items.length > 1) {
+                <button type="button" class="remove-button" (click)="removeItem(index)">Remove</button>
+              }
+            </div>
+            <div class="item-grid">
+              <div>
+                <label [for]="'product-code-' + index">Product code</label>
+                <select
+                  [id]="'product-code-' + index"
+                  formControlName="productCode"
+                  #productCodeSelect
+                  required
+                  (change)="selectProductCode(index, productCodeSelect.value)">
+                  <option value="" disabled>Select product code</option>
+                  @for (code of productCodes; track code.value) {
+                    <option [value]="code.value">{{ code.value }}</option>
+                  }
+                </select>
+                @if (productCodeLoadError) {
+                  <span class="field-error" role="alert">{{ productCodeLoadError }}</span>
+                }
+                @if (item.get('productCode')?.touched && item.get('productCode')?.invalid) {
+                  <span class="field-error">Select a product code.</span>
+                }
+              </div>
+
+              <div class="item-columns">
+                <div class="item-column">
+                  <div>
+                    <label [for]="'product-name-' + index">Product name</label>
+                    <input [id]="'product-name-' + index" type="text" formControlName="productName" readonly />
+                  </div>
+                  <div>
+                    <label [for]="'product-hsn-' + index">HSN</label>
+                    <input [id]="'product-hsn-' + index" type="text" formControlName="productHsn" readonly />
+                  </div>
+                  <div>
+                    <label [for]="'product-weight-' + index">Weight (g)</label>
+                    <input [id]="'product-weight-' + index" type="number" formControlName="productWeight" readonly />
+                  </div>
+                  <div>
+                    <label [for]="'batch-number-' + index">Batch number</label>
+                    <select
+                      [id]="'batch-number-' + index"
+                      formControlName="batchNumber"
+                      #batchNumberSelect
+                      required
+                      (change)="selectBatch(index, batchNumberSelect.value)">
+                      <option value="" disabled>Select batch number</option>
+                      @for (option of inventoryOptions.get(index); track option.batchNumber) {
+                        <option [value]="option.batchNumber">{{ option.batchNumber }}</option>
+                      }
+                    </select>
+                    @if (item.get('batchNumber')?.touched && item.get('batchNumber')?.invalid) {
+                      <span class="field-error">Select a batch number.</span>
+                    }
+                  </div>
+                  <div>
+                    <label [for]="'mrp-' + index">MRP (INR)</label>
+                    <input [id]="'mrp-' + index" type="text" formControlName="mrp" readonly />
+                  </div>
+                </div>
+
+                <div class="item-column">
+                  <div>
+                    <label [for]="'discount-' + index">Discount (%)</label>
+                    <input [id]="'discount-' + index" type="number" min="0" max="100" step="0.01" formControlName="discountPercent" />
+                  </div>
+                  <div>
+                    <label [for]="'selling-price-' + index">Selling price (INR)</label>
+                    <input [id]="'selling-price-' + index" type="number" min="0" step="0.01" formControlName="sellingPrice" readonly />
+                  </div>
+                  <div>
+                    <label [for]="'quantity-' + index">Quantity</label>
+                    <input [id]="'quantity-' + index" type="number" min="1" formControlName="quantity" />
+                  </div>
+                  <div>
+                    <label [for]="'sub-total-' + index">Item Sub Total (INR)</label>
+                    <input [id]="'sub-total-' + index" type="number" min="0" step="0.01" formControlName="subTotal" />
+                  </div>
+                </div>
+              </div>
+            </div>
+            @if (productDetailsLoadError) {
+              <span class="field-error" role="alert">{{ productDetailsLoadError }}</span>
+            }
+          </div>
         }
       </div>
-      <div>
-        <label for="delivery-date">Delivery date</label>
-        <input id="delivery-date" type="date" formControlName="deliveryDate" />
-        @if (orderForm.controls.deliveryDate.touched && orderForm.controls.deliveryDate.hasError('required')) {
-          <span class="field-error">Choose a delivery date.</span>
-        }
+    </section>
+
+    <section class="panel totals-section">
+      <h2>Total price</h2>
+      <div class="form-grid totals-grid">
+        <div>
+          <label for="total-price">Subtotal (INR)</label>
+          <input id="total-price" type="number" [value]="totalPrice.toFixed(2)" readonly />
+        </div>
+        <div>
+          <label for="tax">Tax (5%) (INR)</label>
+          <input id="tax" type="number" [value]="tax.toFixed(2)" readonly />
+        </div>
+        <div>
+          <label for="total">Total (INR)</label>
+          <input id="total" type="number" [value]="total.toFixed(2)" readonly />
+        </div>
       </div>
+    </section>
+
+    <div class="form-actions">
+      <button type="button" class="secondary-button" (click)="cancel()">Cancel</button>
+      <button type="submit" class="create-button" [disabled]="createPending">
+        {{ createPending ? (orderId ? 'Updating...' : 'Creating...') : (orderId ? 'Update order' : 'Create order') }}
+      </button>
     </div>
-
-    <button class="create-button" type="submit">Create order</button>
   </form>
-</section>
+</main>
