@@ -3,16 +3,90 @@
     <div>
       <p class="eyebrow">SilknSlope Admin / Orders</p>
       <h1>Order management</h1>
-      <p class="page-description">Create orders and keep track of their progress.</p>
+      <p class="page-description">Review all orders and open one to see its details.</p>
     </div>
-    <span class="page-badge">Order desk</span>
+    <a class="create-button" routerLink="manual-order">Create manual order</a>
   </header>
 
-  <div class="workspace">
-    <orders-manual-order (orderCreated)="createOrder($event)" />
-    <orders-review-orders
-      [currentOrders]="currentOrders()"
-      [pastOrders]="pastOrders()"
-      (orderCompleted)="completeOrder($event)" />
-  </div>
+  @if (loadError) {
+    <p class="field-error" role="alert">{{ loadError }}</p>
+  }
+  @if (loading) {
+    <p role="status">Loading orders...</p>
+  }
+
+  <section class="panel" aria-labelledby="orders-title">
+    <header class="panel-header">
+      <div>
+        <h2 id="orders-title">All orders</h2>
+        <p class="panel-description">Select an order to view its details.</p>
+      </div>
+      <span class="order-count">{{ totalCount }}</span>
+    </header>
+
+    <div class="grid-toolbar">
+      <label for="order-search">Search orders</label>
+      <input
+        id="order-search"
+        type="search"
+        [formControl]="searchControl"
+        placeholder="Search by order ID, platform order ID, customer, phone, email or status" />
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Order ID</th>
+            <th scope="col">PlatformOrderId</th>
+            <th scope="col">Customer</th>
+            <th scope="col">Phone</th>
+            <th scope="col">Email</th>
+            <th scope="col">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (order of orders; track order.orderId) {
+            <tr>
+              <td>
+                <a [routerLink]="['manual-order', order.orderId]">{{ order.orderId }}</a>
+              </td>
+              <td>{{ order.platformOrderId }}</td>
+              <td>{{ order.customerName }}</td>
+              <td>{{ order.phone }}</td>
+              <td>{{ order.emailId }}</td>
+              <td>{{ order.orderStatusName }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td class="empty-cell" colspan="6">No orders found.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <nav class="pagination" aria-label="Order pagination">
+      <p class="range" aria-live="polite">
+        Showing {{ firstItem }}-{{ lastItem }} of {{ totalCount }}
+      </p>
+      <div class="pagination-controls">
+        <label>
+          Rows per page
+          <select [value]="pageSize" (change)="onPageSizeChange($event)">
+            @for (option of pageSizeOptions; track option) {
+              <option [value]="option">{{ option }}</option>
+            }
+          </select>
+        </label>
+        <button type="button" [disabled]="pageNumber <= 1" (click)="setPage(pageNumber - 1)">
+          Previous
+        </button>
+        <span class="page-info" aria-live="polite">Page {{ pageNumber }} of {{ totalPages }}</span>
+        <button type="button" [disabled]="pageNumber >= totalPages" (click)="setPage(pageNumber + 1)">
+          Next
+        </button>
+      </div>
+    </nav>
+  </section>
 </main>

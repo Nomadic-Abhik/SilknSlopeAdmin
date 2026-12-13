@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { OrderManagementComponent } from './order-management.component';
+import { OrderService } from './services/order.service';
 
 describe('OrderManagementComponent', () => {
   let component: OrderManagementComponent;
@@ -8,56 +10,53 @@ describe('OrderManagementComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [OrderManagementComponent]
-    })
-    .compileComponents();
+      imports: [OrderManagementComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: OrderService,
+          useValue: {
+            getOrders: () => of({
+              orders: [{
+                orderId: 'order-1',
+                platformOrderId: 'platform-1',
+                customerName: 'Northstar Retail',
+                phone: '+91 9999999999',
+                emailId: 'orders@northstar.test',
+                orderStatusId: 'status-1',
+                orderStatusName: 'Pending',
+                orderSourceId: 'source-1',
+                orderSourceName: 'Phone',
+                paymentTypeId: 'payment-1',
+                paymentTypeName: 'Card',
+                shipmentId: 'SHIP-001',
+                items: [
+                  {
+                    productCode: 'FDA-100',
+                    productName: 'Classic linen shirt',
+                    productHsn: '620520',
+                    productWeight: 250,
+                    quantity: 2,
+                    price: 999
+                  }
+                ],
+                createdAt: '2026-12-13T00:00:00.000Z'
+              }],
+              totalCount: 1
+            })
+          }
+        }
+      ]
+    }).compileComponents();
 
     fixture = TestBed.createComponent(OrderManagementComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });
 
-  it('creates the order management screen', () => {
-    expect(component).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('orders-manual-order')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('orders-review-orders')).toBeTruthy();
-  });
-
-  it('adds a manual order to current orders and moves it to past orders when completed', () => {
-    const customerInput = fixture.nativeElement.querySelector('#customer') as HTMLInputElement;
-    const productInput = fixture.nativeElement.querySelector('#product') as HTMLInputElement;
-    const quantityInput = fixture.nativeElement.querySelector('#quantity') as HTMLInputElement;
-    const deliveryDateInput = fixture.nativeElement.querySelector('#delivery-date') as HTMLInputElement;
-
-    customerInput.value = 'Northstar Retail';
-    customerInput.dispatchEvent(new Event('input'));
-    productInput.value = 'Linen shirt';
-    productInput.dispatchEvent(new Event('input'));
-    quantityInput.value = '4';
-    quantityInput.dispatchEvent(new Event('input'));
-    deliveryDateInput.value = '2026-11-01';
-    deliveryDateInput.dispatchEvent(new Event('input'));
-    fixture.nativeElement.querySelector('form').dispatchEvent(
-      new Event('submit', { bubbles: true, cancelable: true })
-    );
-    fixture.detectChanges();
-
-    const [order] = component.currentOrders();
-    expect(order.customer).toBe('Northstar Retail');
-    expect(order.product).toBe('Linen shirt');
-    expect(order.quantity).toBe(4);
-    expect(order.orderNumber).toMatch(/^ORD-\d+-1$/);
+  it('lists orders and links them to their detail route', () => {
+    expect(component.orders).toHaveSize(1);
     expect(fixture.nativeElement.textContent).toContain('Northstar Retail');
-
-    (fixture.nativeElement.querySelector('.complete-button') as HTMLButtonElement).click();
-    fixture.detectChanges();
-    (fixture.nativeElement.querySelector('#past-orders-tab') as HTMLButtonElement).click();
-    fixture.detectChanges();
-
-    expect(component.currentOrders()).toHaveSize(0);
-    expect(component.pastOrders()).toHaveSize(1);
-    expect(component.pastOrders()[0].orderNumber).toBe(order.orderNumber);
-    expect(component.pastOrders()[0].completedAt).toBeTruthy();
-    expect(fixture.nativeElement.textContent).toContain(order.orderNumber);
+    expect(fixture.nativeElement.querySelector('a[href="/manual-order/order-1"]')).toBeTruthy();
   });
 });
