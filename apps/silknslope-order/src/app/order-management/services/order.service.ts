@@ -190,12 +190,15 @@ export class OrderService {
 
   getOrderById(orderId: string): Observable<Order> {
     return this.http.get<OrderDto>(
-      `${this.orderUrl}/orders/${encodeURIComponent(orderId)}`
+      `${getOrderApiBaseUrl()}/OrderManagement/fetch-order/${encodeURIComponent(orderId)}`
     ).pipe(map((order) => this.toOrder(order)));
   }
 
   createOrder(payload: CreateOrderPayload): Observable<unknown> {
-    return this.http.post<unknown>(`${this.orderUrl}/orders`, payload);
+    return this.http.post<unknown>(
+      `${getOrderApiBaseUrl()}/OrderManagement/add-order`,
+      payload
+    );
   }
 
   updateOrder(orderId: string, payload: CreateOrderPayload): Observable<unknown> {

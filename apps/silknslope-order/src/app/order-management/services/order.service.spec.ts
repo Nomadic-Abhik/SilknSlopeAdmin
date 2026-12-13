@@ -73,6 +73,39 @@ describe('OrderService', () => {
     request.flush({ orders: [], totalCount: 0 });
   });
 
+  it('fetches an order by ID from the order management endpoint', () => {
+    let order: unknown;
+    service.getOrderById('1320260003').subscribe((result) => {
+      order = result;
+    });
+
+    const request = httpTestingController.expectOne(
+      'http://localhost:5146/api/OrderManagement/fetch-order/1320260003'
+    );
+    expect(request.request.method).toBe('GET');
+    request.flush({
+      orderId: '1320260003',
+      platformOrderId: 'PLATFORM-001',
+      customerName: 'Northstar Retail',
+      phone: '+91 98765 43210',
+      emailId: 'orders@northstar.test',
+      orderStatusId: '1',
+      orderStatusName: 'Order Placed',
+      orderSourceId: '3',
+      orderSourceName: 'Manual Order',
+      paymentTypeId: '1',
+      paymentTypeName: 'Upi',
+      shipmentId: '',
+      items: []
+    });
+
+    expect(order).toEqual(jasmine.objectContaining({
+      orderId: '1320260003',
+      customerName: 'Northstar Retail',
+      platformOrderId: 'PLATFORM-001'
+    }));
+  });
+
   it('loads inventory batch options for a product code', () => {
     let options: unknown;
     service.getInventoryOptions('S&S-100FDA-50').subscribe((result) => {
@@ -142,6 +175,32 @@ describe('OrderService', () => {
       'http://localhost:5146/api/OrderMaster/orders/order-1'
     );
     expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual(payload);
+    request.flush({});
+  });
+
+  it('creates an order through the order management add endpoint', () => {
+    const payload: CreateOrderPayload = {
+      customerName: 'Northstar Retail',
+      phone: '+91 98765 43210',
+      emailId: 'orders@northstar.test',
+      orderStatusId: '1',
+      orderSourceId: '2',
+      paymentTypeId: '3',
+      shipmentId: '',
+      platformOrderId: '',
+      totalPrice: 2160,
+      tax: 108,
+      total: 2268,
+      items: []
+    };
+
+    service.createOrder(payload).subscribe();
+
+    const request = httpTestingController.expectOne(
+      'http://localhost:5146/api/OrderManagement/add-order'
+    );
+    expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual(payload);
     request.flush({});
   });
