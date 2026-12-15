@@ -36,6 +36,7 @@ export class ManualOrderComponent implements OnInit {
     paymentTypeId: ['', Validators.required],
     shipmentId: [''],
     platformOrderId: [''],
+    couponCode: [''],
     items: this.formBuilder.array(
       [this.createItemForm()],
       [Validators.required, Validators.minLength(1)]
@@ -53,6 +54,9 @@ export class ManualOrderComponent implements OnInit {
   productDetailsLoadError: string | null = null;
   orderLoadError: string | null = null;
   createPending = false;
+  couponDiscountPending = false;
+  couponDiscountPercent = 0;
+  couponDiscountError: string | null = null;
   orderId: string | null = null;
   orderLoading = false;
   readonly productDetails = new Map<number, ProductDetails>();
@@ -69,11 +73,15 @@ export class ManualOrderComponent implements OnInit {
   }
 
   get tax(): number {
-    return Math.round((this.totalPrice * 0.05 + Number.EPSILON) * 100) / 100;
+    return Math.round(((this.totalPrice - this.couponDiscount) * 0.05 + Number.EPSILON) * 100) / 100;
   }
 
   get total(): number {
-    return Math.round((this.totalPrice + this.tax + Number.EPSILON) * 100) / 100;
+    return Math.round((this.totalPrice - this.couponDiscount + this.tax + Number.EPSILON) * 100) / 100;
+  }
+
+  get couponDiscount(): number {
+    return Math.round((this.totalPrice * this.couponDiscountPercent / 100 + Number.EPSILON) * 100) / 100;
   }
 
   ngOnInit(): void {
@@ -83,6 +91,35 @@ export class ManualOrderComponent implements OnInit {
     if (this.orderId) {
       this.loadOrder(this.orderId);
     }
+
+    this.orderForm.controls.couponCode.valueChanges.subscribe(() => {
+      this.couponDiscountPercent = 0;
+      this.couponDiscountError = null;
+    });
+  }
+
+  fetchCouponDiscount(): void {
+    const couponCode = this.orderForm.controls.couponCode.value.trim();
+    if (!couponCode) {
+      this.couponDiscountPercent = 0;
+      this.couponDiscountError = null;
+      return;
+    }
+
+    this.couponDiscountPending = true;
+    this.couponDiscountError = null;
+    this.orderService.getCouponDiscount(couponCode).subscribe({
+      next: (discountPercent) => {
+        this.couponDiscountPercent = discountPercent;
+        this.couponDiscountPending = false;
+      },
+      error: (error: unknown) => {
+        console.error(`Unable to fetch discount for coupon "${couponCode}".`, error);
+        this.couponDiscountPercent = 0;
+        this.couponDiscountPending = false;
+        this.couponDiscountError = 'Unable to apply this coupon code.';
+      }
+    });
   }
 
   addItem(): void {
@@ -185,6 +222,7 @@ export class ManualOrderComponent implements OnInit {
       paymentTypeId: value.paymentTypeId,
       shipmentId: value.shipmentId.trim(),
       platformOrderId: value.platformOrderId.trim(),
+      couponCode: value.couponCode.trim(),
       totalPrice: this.totalPrice,
       tax: this.tax,
       total: this.total,
@@ -313,7 +351,8 @@ export class ManualOrderComponent implements OnInit {
       orderSourceId: order.orderSourceId,
       paymentTypeId: order.paymentTypeId,
       shipmentId: order.shipmentId,
-      platformOrderId: order.platformOrderId
+      platformOrderId: order.platformOrderId,
+      couponCode: order.couponCode ?? ''
     });
 
     this.items.clear();

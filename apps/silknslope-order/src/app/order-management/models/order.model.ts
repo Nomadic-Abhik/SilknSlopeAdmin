@@ -58,6 +58,7 @@ export interface Order {
   paymentTypeId: string;
   paymentTypeName: string;
   shipmentId: string;
+  couponCode?: string;
   items: OrderItem[];
   createdAt: string;
 }
@@ -71,6 +72,7 @@ export interface CreateOrderPayload {
   paymentTypeId: string;
   shipmentId: string;
   platformOrderId: string;
+  couponCode?: string;
   items: OrderItem[];
   totalPrice: number;
   tax: number;

@@ -128,6 +128,22 @@ describe('OrderService', () => {
     ]);
   });
 
+  it('fetches a coupon discount by coupon code', () => {
+    let discount: number | undefined;
+    service.getCouponDiscount('SAVE10').subscribe((result) => {
+      discount = result;
+    });
+
+    const request = httpTestingController.expectOne((candidate) =>
+      candidate.url === 'http://localhost:5146/api/OrderManagement/fetch-coupon-discount' &&
+      candidate.params.get('couponCode') === 'SAVE10'
+    );
+    expect(request.request.method).toBe('GET');
+    request.flush({ discountPercent: 10 });
+
+    expect(discount).toBe(10);
+  });
+
   it('loads product details from the product master response', () => {
     let product: unknown;
     service.getProductByCode('FDA-100').subscribe((details) => {

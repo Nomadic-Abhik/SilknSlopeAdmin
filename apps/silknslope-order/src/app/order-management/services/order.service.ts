@@ -62,6 +62,7 @@ interface OrderDto {
   paymentTypeId?: string;
   paymentTypeName?: string;
   shipmentId?: string;
+  couponCode?: string;
   items?: Array<{
     productCode?: string;
     productName?: string;
@@ -91,6 +92,16 @@ export class OrderService {
       { params }
     ).pipe(
       map((response) => this.toInventoryOptions(response))
+    );
+  }
+
+  getCouponDiscount(couponCode: string): Observable<number> {
+    const params = new HttpParams().set('couponCode', couponCode);
+    return this.http.get<unknown>(
+      `${getOrderApiBaseUrl()}/OrderManagement/fetch-coupon-discount`,
+      { params }
+    ).pipe(
+      map((response) => this.toCouponDiscount(response))
     );
   }
 
@@ -269,6 +280,26 @@ export class OrderService {
     });
   }
 
+  private toCouponDiscount(response: unknown): number {
+    const value = typeof response === 'object' && response !== null
+      ? response as {
+          discount?: unknown;
+          discountPercent?: unknown;
+          couponDiscount?: unknown;
+        }
+      : null;
+    const discount = value
+      ? value.discountPercent ?? value.discount ?? value.couponDiscount
+      : response;
+    const parsedDiscount = Number(discount);
+
+    if (!Number.isFinite(parsedDiscount) || parsedDiscount < 0 || parsedDiscount > 100) {
+      throw new Error('Coupon discount API returned an invalid discount.');
+    }
+
+    return parsedDiscount;
+  }
+
   private toProductCodeOptions(values: OptionDto[] | undefined) {
     if (!Array.isArray(values)) {
       throw new Error('Order options API returned an invalid product code list.');
@@ -347,6 +378,7 @@ export class OrderService {
       paymentTypeId: dto.paymentTypeId ?? '',
       paymentTypeName: dto.paymentTypeName ?? '',
       shipmentId: dto.shipmentId ?? '',
+      couponCode: dto.couponCode?.trim() ?? '',
       items: (dto.items ?? []).map((item) => ({
         productCode: item.productCode ?? '',
         productName: item.productName ?? '',
