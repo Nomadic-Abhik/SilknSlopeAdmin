@@ -90,7 +90,7 @@ describe('OrderService', () => {
       phone: '+91 98765 43210',
       emailId: 'orders@northstar.test',
       orderStatusId: '1',
-      orderStatusName: 'Order Placed',
+      status_name: 'Order Placed',
       orderSourceId: '3',
       orderSourceName: 'Manual Order',
       paymentTypeId: '1',

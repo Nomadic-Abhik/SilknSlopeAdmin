@@ -24,7 +24,7 @@ describe('OrderManagementComponent', () => {
                 phone: '+91 9999999999',
                 emailId: 'orders@northstar.test',
                 orderStatusId: 'status-1',
-                orderStatusName: 'Pending',
+                status_name: 'Pending',
                 orderSourceId: 'source-1',
                 orderSourceName: 'Phone',
                 paymentTypeId: 'payment-1',

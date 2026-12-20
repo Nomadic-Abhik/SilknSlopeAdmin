@@ -56,7 +56,7 @@ interface OrderDto {
   emailId?: string;
   email?: string;
   orderStatusId?: string;
-  orderStatusName?: string;
+  status_name?: string;
   orderSourceId?: string;
   orderSourceName?: string;
   paymentTypeId?: string;
@@ -400,7 +400,7 @@ export class OrderService {
       phone: dto.phone ?? dto.phoneNumber ?? '',
       emailId: dto.emailId ?? dto.email ?? '',
       orderStatusId: dto.orderStatusId ?? '',
-      orderStatusName: dto.orderStatusName ?? '',
+      status_name: dto.status_name ?? '',
       orderSourceId: dto.orderSourceId ?? '',
       orderSourceName: dto.orderSourceName ?? '',
       paymentTypeId: dto.paymentTypeId ?? '',

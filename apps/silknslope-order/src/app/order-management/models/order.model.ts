@@ -52,7 +52,7 @@ export interface Order {
   phone: string;
   emailId: string;
   orderStatusId: string;
-  orderStatusName: string;
+  status_name: string;
   orderSourceId: string;
   orderSourceName: string;
   paymentTypeId: string;
