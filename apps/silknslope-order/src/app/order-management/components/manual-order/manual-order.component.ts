@@ -85,7 +85,8 @@ export class ManualOrderComponent implements OnInit {
   }
 
   get total(): number {
-    return Math.round((this.basePrice + this.tax + Number.EPSILON) * 100) / 100;
+    const totalInCents = Math.round(this.basePrice * 100) + Math.round(this.tax * 100);
+    return Math.ceil(totalInCents / 100);
   }
 
   get couponDiscount(): number {

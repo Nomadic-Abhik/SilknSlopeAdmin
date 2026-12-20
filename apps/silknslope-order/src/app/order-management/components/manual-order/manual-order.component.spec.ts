@@ -65,4 +65,13 @@ describe('ManualOrderComponent', () => {
     expect(component.tax).toBe(4.5);
     expect(component.total).toBe(90);
   });
+
+  it('rounds the total up to the next whole amount', () => {
+    component.items.at(0).patchValue({ subTotal: 339.16 });
+    fixture.detectChanges();
+
+    expect(component.basePrice + component.tax).toBe(339.16);
+    expect(component.total).toBe(340);
+    expect(fixture.nativeElement.querySelector('#total').value).toBe('340');
+  });
 });
