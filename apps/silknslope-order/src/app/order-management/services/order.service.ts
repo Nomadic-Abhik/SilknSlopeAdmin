@@ -105,6 +105,16 @@ export class OrderService {
     );
   }
 
+  getCurrentDiscount(productCode: string): Observable<number> {
+    const params = new HttpParams().set('productCode', productCode);
+    return this.http.get<unknown>(
+      `${getOrderApiBaseUrl()}/OrderManagement/fetch-current-discount`,
+      { params }
+    ).pipe(
+      map((response) => this.toCurrentDiscount(response, productCode))
+    );
+  }
+
   getOrderOptions(): Observable<OrderOptions> {
     return this.http.get<OrderOptionsDto>(
       `${getOrderApiBaseUrl()}/OrderManagement/fetch-order-options`
@@ -298,6 +308,24 @@ export class OrderService {
     }
 
     return parsedDiscount;
+  }
+
+  private toCurrentDiscount(response: unknown, productCode: string): number {
+    if (typeof response !== 'object' || response === null || Array.isArray(response)) {
+      throw new Error('Current discount API returned an invalid response.');
+    }
+
+    const value = response as { product_code?: unknown; discount?: unknown };
+    if (typeof value.product_code !== 'string' || value.product_code.trim() !== productCode) {
+      throw new Error('Current discount API returned a discount for an unexpected product.');
+    }
+
+    const discount = Number(value.discount);
+    if (!Number.isFinite(discount) || discount < 0 || discount > 100) {
+      throw new Error('Current discount API returned an invalid discount.');
+    }
+
+    return discount;
   }
 
   private toProductCodeOptions(values: OptionDto[] | undefined) {

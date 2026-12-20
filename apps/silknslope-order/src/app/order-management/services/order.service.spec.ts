@@ -144,6 +144,26 @@ describe('OrderService', () => {
     expect(discount).toBe(10);
   });
 
+  it('fetches the current product discount by product code', () => {
+    let discount: number | undefined;
+    service.getCurrentDiscount('S&S-100FDA-100').subscribe((result) => {
+      discount = result;
+    });
+
+    const request = httpTestingController.expectOne((candidate) =>
+      candidate.url === 'http://localhost:5146/api/OrderManagement/fetch-current-discount' &&
+      candidate.params.get('productCode') === 'S&S-100FDA-100'
+    );
+    expect(request.request.method).toBe('GET');
+    request.flush({
+      _id: { $oid: '6b2795145b4da2218186ea64' },
+      product_code: 'S&S-100FDA-100',
+      discount: 12
+    });
+
+    expect(discount).toBe(12);
+  });
+
   it('loads product details from the product master response', () => {
     let product: unknown;
     service.getProductByCode('FDA-100').subscribe((details) => {

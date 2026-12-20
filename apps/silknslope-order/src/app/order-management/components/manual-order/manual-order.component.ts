@@ -61,6 +61,7 @@ export class ManualOrderComponent implements OnInit {
   orderLoading = false;
   readonly productDetails = new Map<number, ProductDetails>();
   readonly inventoryOptions = new Map<number, InventoryOption[]>();
+  readonly discountLoadErrors = new Map<number, string>();
 
   get items(): FormArray {
     return this.orderForm.controls.items;
@@ -105,6 +106,20 @@ export class ManualOrderComponent implements OnInit {
       this.couponDiscountPercent = 0;
       this.couponDiscountError = null;
     });
+
+    this.orderForm.controls.orderSourceId.valueChanges.subscribe((sourceId) => {
+      this.discountLoadErrors.clear();
+      if (sourceId !== '2') {
+        return;
+      }
+
+      this.items.controls.forEach((item, index) => {
+        const productCode = item.get('productCode')?.value;
+        if (productCode) {
+          this.fetchCurrentDiscount(index, productCode);
+        }
+      });
+    });
   }
 
   fetchCouponDiscount(): void {
@@ -140,6 +155,7 @@ export class ManualOrderComponent implements OnInit {
       this.items.removeAt(index);
       this.reindexProductDetails();
       this.reindexInventoryOptions();
+      this.reindexDiscountLoadErrors(index);
     }
   }
 
@@ -165,6 +181,10 @@ export class ManualOrderComponent implements OnInit {
 
     if (!productCode) {
       return;
+    }
+
+    if (this.orderForm.controls.orderSourceId.value === '2') {
+      this.fetchCurrentDiscount(index, productCode);
     }
 
     this.orderService.getInventoryOptions(productCode).subscribe({
@@ -311,6 +331,30 @@ export class ManualOrderComponent implements OnInit {
     itemForm.get('subTotal')?.setValue(subTotal);
   }
 
+  private fetchCurrentDiscount(index: number, productCode: string): void {
+    const item = this.items.at(index);
+    this.discountLoadErrors.delete(index);
+    this.orderService.getCurrentDiscount(productCode).subscribe({
+      next: (discountPercent) => {
+        if (this.items.at(index) !== item ||
+            item.get('productCode')?.value !== productCode ||
+            this.orderForm.controls.orderSourceId.value !== '2') {
+          return;
+        }
+
+        item.get('discountPercent')?.setValue(discountPercent);
+      },
+      error: (error: unknown) => {
+        console.error(`Unable to load current discount for "${productCode}".`, error);
+        if (this.items.at(index) === item &&
+            item.get('productCode')?.value === productCode &&
+            this.orderForm.controls.orderSourceId.value === '2') {
+          this.discountLoadErrors.set(index, 'Unable to load the current product discount.');
+        }
+      }
+    });
+  }
+
   private loadLookups(): void {
     this.orderService.getOrderOptions().subscribe({
       next: (options) => {
@@ -396,5 +440,13 @@ export class ManualOrderComponent implements OnInit {
       .map(([, value]) => value);
     this.inventoryOptions.clear();
     options.forEach((value, index) => this.inventoryOptions.set(index, value));
+  }
+
+  private reindexDiscountLoadErrors(removedIndex: number): void {
+    const errors = [...this.discountLoadErrors.entries()]
+      .filter(([index]) => index !== removedIndex)
+      .map(([index, error]) => [index > removedIndex ? index - 1 : index, error] as const);
+    this.discountLoadErrors.clear();
+    errors.forEach(([index, error]) => this.discountLoadErrors.set(index, error));
   }
 }

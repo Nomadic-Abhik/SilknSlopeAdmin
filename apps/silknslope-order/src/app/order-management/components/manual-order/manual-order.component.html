@@ -196,6 +196,9 @@
                   <div>
                     <label [for]="'discount-' + index">Discount (%)</label>
                     <input [id]="'discount-' + index" type="number" min="0" max="100" step="0.01" formControlName="discountPercent" />
+                    @if (discountLoadErrors.get(index)) {
+                      <span class="field-error" role="alert">{{ discountLoadErrors.get(index) }}</span>
+                    }
                   </div>
                   <div>
                     <label [for]="'selling-price-' + index">Selling price (INR)</label>
