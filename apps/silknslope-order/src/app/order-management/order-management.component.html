@@ -55,7 +55,7 @@
               <td>{{ order.customerName }}</td>
               <td>{{ order.phone }}</td>
               <td>{{ order.emailId }}</td>
-              <td>{{ order.status_name }}</td>
+              <td><span class="status">{{ order.status_name }}</span></td>
             </tr>
           } @empty {
             <tr>

@@ -144,6 +144,16 @@ a {
   font-weight: 700;
 }
 
+.status {
+  display: inline-block;
+  padding: 0.25rem 0.55rem;
+  border-radius: 99px;
+  background: var(--color-subtle, #f0eeea);
+  color: var(--color-brand, #75533c);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
 .empty-cell {
   color: var(--color-muted, #71766f);
   text-align: center;
