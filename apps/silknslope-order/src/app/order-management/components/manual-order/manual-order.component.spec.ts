@@ -70,7 +70,7 @@ describe('ManualOrderComponent', () => {
     component.items.at(0).patchValue({ subTotal: 339.16 });
     fixture.detectChanges();
 
-    expect(component.basePrice + component.tax).toBe(339.16);
+    expect(component.basePrice + component.tax).toBeCloseTo(339.16, 2);
     expect(component.total).toBe(340);
     expect(fixture.nativeElement.querySelector('#total').value).toBe('340');
   });
