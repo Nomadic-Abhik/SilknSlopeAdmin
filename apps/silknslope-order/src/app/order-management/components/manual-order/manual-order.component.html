@@ -228,10 +228,6 @@
           <input id="total-price" type="number" [value]="totalPrice.toFixed(2)" readonly />
         </div>
         <div>
-          <label for="tax">Tax (5%) (INR)</label>
-          <input id="tax" type="number" [value]="tax.toFixed(2)" readonly />
-        </div>
-        <div>
           <label for="coupon-code">Coupon Code</label>
           <input
             id="coupon-code"
@@ -246,8 +242,16 @@
           }
         </div>
         <div>
-          <label for="coupon-discount">Coupon Discount (INR)</label>
-          <input id="coupon-discount" type="number" [value]="couponDiscount.toFixed(2)" readonly />
+          <label for="discounted-price">Discounted Price (INR)</label>
+          <input id="discounted-price" type="number" [value]="discountedPrice.toFixed(2)" readonly />
+        </div>
+        <div>
+          <label for="base-price">Base Price before Tax (INR)</label>
+          <input id="base-price" type="number" [value]="basePrice.toFixed(2)" readonly />
+        </div>
+        <div>
+          <label for="tax">Tax (5%) (INR)</label>
+          <input id="tax" type="number" [value]="tax.toFixed(2)" readonly />
         </div>
         <div>
           <label for="total">Total (INR)</label>

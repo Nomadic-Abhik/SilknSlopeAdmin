@@ -72,12 +72,20 @@ export class ManualOrderComponent implements OnInit {
     return Math.round((total + Number.EPSILON) * 100) / 100;
   }
 
+  get discountedPrice(): number {
+    return Math.round((this.totalPrice - this.couponDiscount + Number.EPSILON) * 100) / 100;
+  }
+
+  get basePrice(): number {
+    return Math.round((this.discountedPrice * 0.95 + Number.EPSILON) * 100) / 100;
+  }
+
   get tax(): number {
-    return Math.round(((this.totalPrice - this.couponDiscount) * 0.05 + Number.EPSILON) * 100) / 100;
+    return Math.round((this.discountedPrice * 0.05 + Number.EPSILON) * 100) / 100;
   }
 
   get total(): number {
-    return Math.round((this.totalPrice - this.couponDiscount + this.tax + Number.EPSILON) * 100) / 100;
+    return Math.round((this.basePrice + this.tax + Number.EPSILON) * 100) / 100;
   }
 
   get couponDiscount(): number {
